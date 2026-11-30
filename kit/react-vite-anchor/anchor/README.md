@@ -14,49 +14,9 @@ You can interact with it immediately by connecting your wallet to devnet.
 
 ## Deploying Your Own Program
 
-To deploy your own version of the program:
-
-### 1. Generate a new program keypair
-
-```bash
-cd anchor
-solana-keygen new -o target/deploy/vault-keypair.json
-```
-
-### 2. Get the new program ID
-
-```bash
-solana address -k target/deploy/vault-keypair.json
-```
-
-### 3. Update the program ID
-
-Update the program ID in these files:
-
-- `anchor/Anchor.toml` - Update `vault = "..."` under `[programs.devnet]`
-- `anchor/programs/vault/src/lib.rs` - Update `declare_id!("...")`
-
-### 4. Build and deploy
-
-```bash
-# Build the program
-anchor build
-
-# Get devnet SOL for deployment (~2 SOL needed)
-solana airdrop 2 --url devnet
-
-# Deploy to devnet
-anchor deploy --provider.cluster devnet
-```
-
-### 5. Regenerate the TypeScript client
-
-```bash
-cd ..
-npm run codama:js
-```
-
-This updates the generated client code in `src/generated/vault/` with your new program ID.
+Follow [Deploy Your Own Vault](../README.md#deploy-your-own-vault) for the Anchor
+1.2.2 and SBPFv3 toolchain, program ID synchronization, provider selection and
+TypeScript client regeneration.
 
 ## Program Overview
 
@@ -69,8 +29,8 @@ Each user gets their own vault derived from their wallet address.
 
 ## Testing
 
-Run the Anchor tests:
+From the template root, build the SBPFv3 program and run the LiteSVM tests:
 
 ```bash
-anchor test --skip-deploy
+npm run anchor-test
 ```

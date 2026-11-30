@@ -19,7 +19,7 @@ custom-heap = []
 custom-panic = []
 
 [dependencies]
-anchor-lang = "1.1.2"
+anchor-lang = "1.2.2"
 
 [dev-dependencies]
 litesvm = "0.16.0"
