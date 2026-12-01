@@ -1,15 +1,17 @@
 # vite-anchor
 
-React + Vite starter with Tailwind CSS, `@solana/react-hooks`, and an Anchor vault program example.
+React + Vite starter with Tailwind CSS, Kit 8 RPC/wallet plugins, `@solana/react`, and an Anchor vault program example.
 
 ## Getting Started
+
+Use an up-to-date Node.js 22 or 24 release. Wallets must be configured for devnet.
 
 ```shell
 npx -y create-solana-dapp@latest -t solana-foundation/templates/kit/react-vite-anchor
 ```
 
 ```shell
-npm install   # Builds program and generates client automatically
+npm install   # Uses the checked-in program client; no Rust build is required
 npm run dev
 ```
 
@@ -17,20 +19,21 @@ Open [http://localhost:5173](http://localhost:5173), connect your wallet, and in
 
 ## What's Included
 
-- **Wallet connection** via `@solana/react-hooks` with auto-discovery
+- **Wallet connection** via the Kit wallet plugin with Wallet Standard discovery and account updates
+- **Version 1 transactions** configured through the Kit RPC plugin
 - **SOL Vault program** - deposit and withdraw SOL from a personal PDA vault
 - **Codama-generated client** - type-safe program interactions using `@solana/kit`
 - **Tailwind CSS v4** with light/dark mode
 
 ## Stack
 
-| Layer          | Technology                              |
-| -------------- | --------------------------------------- |
-| Frontend       | React 19, Vite, TypeScript              |
-| Styling        | Tailwind CSS v4                         |
-| Solana Client  | `@solana/client`, `@solana/react-hooks` |
-| Program Client | Codama-generated, `@solana/kit`         |
-| Program        | Anchor (Rust)                           |
+| Layer          | Technology                                     |
+| -------------- | ---------------------------------------------- |
+| Frontend       | React 19, Vite, TypeScript                     |
+| Styling        | Tailwind CSS v4                                |
+| Solana Client  | Kit 8, Kit RPC/wallet plugins, `@solana/react` |
+| Program Client | Codama-generated, `@solana/kit`                |
+| Program        | Anchor (Rust)                                  |
 
 ## Project Structure
 
@@ -50,13 +53,27 @@ Open [http://localhost:5173](http://localhost:5173), connect your wallet, and in
 
 The included vault program is already deployed to devnet. To deploy your own:
 
-> **Note:** `npm run setup` and `npm run anchor-build` pass `--ignore-keys` to `anchor build` so the program keeps the devnet program ID shipped with this template (`F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB`). Anchor 1.x otherwise generates a fresh program keypair on build and rewrites `declare_id!`. The steps below build without that flag on purpose, so Anchor syncs your own program ID before deploying.
+> **Note:** `npm run setup` and `npm run anchor-build` preserve the program ID shipped with this template (`F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB`). The `localnet` entry in `Anchor.toml` prevents Anchor 1.2.2 from automatically synchronizing a new ID during workspace discovery; `--ignore-keys` alone does not prevent it. Any generated program keypair is local to your machine and does not control the existing devnet program. For your own deployment, sync both localnet and devnet to your keypair and check the saved provider cluster afterward.
 
 ### Prerequisites
 
 - [Rust](https://rustup.rs/)
 - [Solana CLI](https://solana.com/docs/intro/installation)
-- [Anchor](https://www.anchor-lang.com/docs/installation)
+- [Anchor 1.2.2](https://www.anchor-lang.com/docs/installation) and [`cargo-build-sbf` 4.3.0 or newer](https://solana.com/upgrades/sbpfv3-programs)
+
+With AVM:
+
+```shell
+avm install 1.2.2
+avm use 1.2.2
+cargo install cargo-build-sbf --version 4.3.0 --locked
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+command -v cargo-build-sbf
+cargo-build-sbf --version
+```
+
+Check that the executable is in Cargo's `bin` directory and reports version 4.3.0
+or newer, rather than the older compiler bundled with the Solana CLI.
 
 ### Steps
 
@@ -77,10 +94,16 @@ The included vault program is already deployed to devnet. To deploy your own:
 
    ```bash
    cd anchor
-   anchor build
-   anchor keys sync    # Updates program ID in source
-   anchor build        # Rebuild with new ID
-   anchor deploy
+   anchor build --ignore-keys --arch v3 --provider.cluster devnet
+   anchor keys sync --provider.cluster localnet
+   anchor keys sync --provider.cluster devnet
+   ```
+
+   After syncing, make sure `cluster = "devnet"` is set in the existing `[provider]` section of `anchor/Anchor.toml`. Then continue from the `anchor` directory:
+
+   ```bash
+   anchor build --arch v3 --provider.cluster devnet
+   anchor deploy --provider.cluster devnet
    cd ..
    ```
 
@@ -92,6 +115,14 @@ The included vault program is already deployed to devnet. To deploy your own:
 
 ## Testing
 
+The complete CI flow builds the program and requires the tools listed above.
+
+```bash
+npm run ci   # Program build, Rust tests, client generation, frontend checks, and unit tests
+```
+
+For browser testing, use devnet SOL only. Verify wallet account switching, deposit, withdrawal, and wallet rejection. Each transaction requires wallet approval.
+
 Tests use [LiteSVM](https://github.com/LiteSVM/litesvm), a fast lightweight Solana VM for testing.
 
 ```bash
@@ -100,6 +131,14 @@ npm run anchor-test    # Run tests
 ```
 
 The tests are in `anchor/programs/vault/src/tests.rs` and automatically use the program ID from `declare_id!`.
+
+The build targets SBPFv3. Tests check the compiled ELF version as well as deposits
+and withdrawals. To check the binary manually on Linux:
+
+```shell
+readelf -h anchor/target/deploy/vault.so | grep Flags:
+# Flags: 0x3
+```
 
 ## Regenerating the Client
 
@@ -116,5 +155,5 @@ This uses [Codama](https://github.com/codama-idl/codama) to generate a type-safe
 - [Solana Docs](https://solana.com/docs) - core concepts and guides
 - [Anchor Docs](https://www.anchor-lang.com/docs) - program development framework
 - [Deploying Programs](https://solana.com/docs/programs/deploying) - deployment guide
-- [framework-kit](https://github.com/solana-foundation/framework-kit) - the React hooks used here
+- [Kit](https://github.com/anza-xyz/kit) - Solana client and React integration
 - [Codama](https://github.com/codama-idl/codama) - client generation from IDL

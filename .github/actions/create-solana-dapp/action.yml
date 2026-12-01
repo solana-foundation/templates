@@ -22,6 +22,7 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
         package-manager: ${{ inputs.package-manager }}
+        anchor-version: ${{ inputs.template == 'kit/react-vite-anchor' && '1.2.2' || '1.1.2' }}
 
     - name: Create and Build using create-solana-dapp
       run: |
