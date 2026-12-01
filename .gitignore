@@ -21,6 +21,9 @@ web3js/**/package-lock.json
 web3js/**/pnpm-lock.yaml
 web3js/**/yarn.lock
 
+# Written by solana-ui generate on dev and build; apps made from the template commit it.
+community/confidential-chat/generated/
+
 # Ignore any dist, tmp, or node_modules directories
 community/**/.env
 community/**/.env.local
