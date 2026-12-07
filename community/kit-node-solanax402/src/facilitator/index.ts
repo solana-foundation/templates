@@ -25,6 +25,15 @@ const app: Express = express();
 // Setup middleware
 app.use(helmet());
 app.use(cors());
+// Registered before the rate limiter so merchant /health proxies can't exhaust the payment budget
+app.get(
+  '/health',
+  healthCheckRoute({
+    facilitatorAddress: context.facilitatorAddress,
+    rpcEndpoint: context.config.solanaRpcUrl,
+  })
+);
+
 app.use(
   rateLimit({ windowMs: RATE_LIMIT_WINDOW_MS, limit: RATE_LIMIT_MAX, standardHeaders: 'draft-8', legacyHeaders: false })
 );
@@ -38,14 +47,6 @@ app.use((req, _res, next) => {
 });
 
 // Setup routes
-app.get(
-  '/health',
-  healthCheckRoute({
-    facilitatorAddress: context.facilitatorAddress,
-    rpcEndpoint: context.config.solanaRpcUrl,
-  })
-);
-
 app.post(
   '/verify',
   verifyPaymentRoute({
