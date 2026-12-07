@@ -6,6 +6,7 @@
 import express, { type Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import { getFacilitatorContext } from '../lib/get-facilitator-context.js';
 import {
   healthCheckRoute,
@@ -15,7 +16,7 @@ import {
   getStatsRoute,
   cleanupNoncesRoute,
 } from '../routes/index.js';
-import { REQUEST_BODY_LIMIT, CLEANUP_INTERVAL_MS } from '../lib/constants.js';
+import { REQUEST_BODY_LIMIT, CLEANUP_INTERVAL_MS, RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX } from '../lib/constants.js';
 
 // Initialize context
 const context = await getFacilitatorContext();
@@ -24,6 +25,9 @@ const app: Express = express();
 // Setup middleware
 app.use(helmet());
 app.use(cors());
+app.use(
+  rateLimit({ windowMs: RATE_LIMIT_WINDOW_MS, limit: RATE_LIMIT_MAX, standardHeaders: 'draft-8', legacyHeaders: false })
+);
 app.use(express.json({ limit: REQUEST_BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true }));
 

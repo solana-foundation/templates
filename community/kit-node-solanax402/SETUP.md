@@ -426,7 +426,7 @@ npm start
 - [ ] Use HTTPS for all endpoints
 - [ ] Store private keys securely (not in code or version control)
 - [ ] Use environment variables or secret management system
-- [ ] Enable rate limiting on facilitator endpoints
+- [ ] Tune facilitator rate limiting (`RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`); set Express `trust proxy` if behind a load balancer
 - [ ] Set up monitoring and alerting
 - [ ] Configure firewall rules (only expose necessary ports)
 - [ ] Use mainnet RPC endpoints (not devnet)
