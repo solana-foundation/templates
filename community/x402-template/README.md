@@ -2,9 +2,9 @@
 
 **A simple Next.js starter template with x402 payment protocol integration for Solana.**
 
-This template demonstrates a streamlined implementation of the x402 payment protocol using the `x402-next` package, making it easy to add cryptocurrency payment gates to your Next.js applications.
+This template demonstrates a streamlined implementation of the x402 payment protocol using the `@x402/next` package (x402 v2), making it easy to add cryptocurrency payment gates to your Next.js applications.
 
-> ⚠️ **Using on Mainnet?** This template is configured for testnet (devnet) by default, and the default facilitator (`https://x402.org/facilitator`) is testnet-only. To accept real payments on mainnet, set `NEXT_PUBLIC_NETWORK=solana` and use a facilitator that supports Solana mainnet, such as the [Coinbase CDP facilitator](https://docs.cdp.coinbase.com/x402/seller/quickstart) (requires CDP API keys) or [PayAI](https://facilitator.payai.network) (no API key needed to start: set `NEXT_PUBLIC_FACILITATOR_URL=https://facilitator.payai.network`). More options are listed in the [x402 facilitator directory](https://docs.x402.org/dev-tools/facilitators). You don't need to configure a fee payer: `x402-next` reads it from the facilitator. See [Going to Production](#going-to-production).
+> ⚠️ **Using on Mainnet?** This template is configured for testnet (devnet) by default, and the default facilitator (`https://x402.org/facilitator`) is testnet-only. To accept real payments on mainnet, set `NEXT_PUBLIC_NETWORK=solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` and use a facilitator that supports Solana mainnet, such as the [Coinbase CDP facilitator](https://docs.cdp.coinbase.com/x402/seller/quickstart) (requires CDP API keys) or [PayAI](https://facilitator.payai.network) (no API key needed to start: set `NEXT_PUBLIC_FACILITATOR_URL=https://facilitator.payai.network`). More options are listed in the [x402 facilitator directory](https://docs.x402.org/dev-tools/facilitators). You don't need to configure a fee payer: `@x402/next` reads it from the facilitator. See [Going to Production](#going-to-production).
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ This template demonstrates a streamlined implementation of the x402 payment prot
 - **Direct Payments** - Accept cryptocurrency payments without third-party payment processors
 - **No Accounts** - No user registration or authentication required
 - **Blockchain-Verified** - Payments are verified directly on the Solana blockchain
-- **Simple Integration** - Add payment gates to any Next.js route with middleware
+- **Simple Integration** - Add payment gates to any Next.js route with a proxy
 - **Flexible Pricing** - Set different prices for different content
 
 ### How It Works
@@ -35,7 +35,7 @@ This template demonstrates a streamlined implementation of the x402 payment prot
 ```
 1. User requests protected content
 2. Server responds with 402 Payment Required
-3. User makes payment via Coinbase Pay or crypto wallet
+3. User makes payment with a crypto wallet
 4. User proves payment with transaction signature
 5. Server verifies on blockchain and grants access
 ```
@@ -44,11 +44,11 @@ This template demonstrates a streamlined implementation of the x402 payment prot
 
 ## Features
 
-- **x402 Payment Middleware** - Powered by `x402-next` package
+- **x402 Payment Proxy** - Powered by the `@x402/next` package
 - **Solana Integration** - Uses Solana blockchain for payment verification
 - **Multiple Price Tiers** - Configure different prices for different routes
 - **Session Management** - Automatic session handling after payment
-- **Type-Safe** - Full TypeScript support with Viem types
+- **Type-Safe** - Full TypeScript support
 - **Next.js 16** - Built on the latest Next.js App Router
 
 ---
@@ -83,7 +83,7 @@ Visit `http://localhost:3000` to see your app running.
 
 1. Navigate to `http://localhost:3000`
 2. Click on "Access Cheap Content" or "Access Expensive Content"
-3. You'll be presented with a Coinbase Pay payment dialog
+3. You'll be presented with the x402 paywall, where you connect a Solana wallet
 4. Complete the payment
 5. Access is granted and you'll see the protected content
 
@@ -91,57 +91,52 @@ Visit `http://localhost:3000` to see your app running.
 
 ## How It Works
 
-This template uses the `x402-next` package which provides middleware to handle the entire payment flow.
+This template uses the `@x402/next` package, which provides a Next.js proxy that handles the entire payment flow.
 
-### Middleware Configuration
+### Proxy Configuration
 
-The core of the payment integration is in `middleware.ts`:
+The core of the payment integration is in `proxy.ts`:
 
 ```typescript
-import { Address } from 'viem'
-import { paymentMiddleware, Resource, Network } from 'x402-next'
-import { NextRequest } from 'next/server'
+import { paymentProxy, x402ResourceServer } from '@x402/next'
+import { HTTPFacilitatorClient } from '@x402/core/server'
+import type { Network } from '@x402/core/types'
+import { createPaywall } from '@x402/paywall'
+import { svmPaywall } from '@x402/paywall/svm'
+import { SOLANA_DEVNET_CAIP2 } from '@x402/svm'
+import { ExactSvmScheme } from '@x402/svm/exact/server'
 
-const address = process.env.NEXT_PUBLIC_RECEIVER_ADDRESS as Address
+const payTo = process.env.NEXT_PUBLIC_RECEIVER_ADDRESS as string
 const network = process.env.NEXT_PUBLIC_NETWORK as Network
-const facilitatorUrl = process.env.NEXT_PUBLIC_FACILITATOR_URL as Resource
-const cdpClientKey = process.env.NEXT_PUBLIC_CDP_CLIENT_KEY as string
+const facilitatorUrl = process.env.NEXT_PUBLIC_FACILITATOR_URL as string
 
-const x402PaymentMiddleware = paymentMiddleware(
-  address,
-  {
-    '/content/cheap': {
-      price: '$0.01',
-      config: {
-        description: 'Access to cheap content',
-      },
-      network,
-    },
-    '/content/expensive': {
-      price: '$0.25',
-      config: {
-        description: 'Access to expensive content',
-      },
-      network,
-    },
-  },
-  {
-    url: facilitatorUrl,
-  },
-  {
-    cdpClientKey,
+const facilitatorClient = new HTTPFacilitatorClient({ url: facilitatorUrl })
+const resourceServer = new x402ResourceServer(facilitatorClient).register(network, new ExactSvmScheme())
+
+const paywall = createPaywall()
+  .withNetwork(svmPaywall)
+  .withConfig({
     appLogo: '/logos/x402-examples.png',
     appName: 'x402 Demo',
-    sessionTokenEndpoint: '/api/x402/session-token',
-  },
-)
+    testnet: network === SOLANA_DEVNET_CAIP2,
+  })
+  .build()
 
-export const middleware = (req: NextRequest) => {
-  const delegate = x402PaymentMiddleware as unknown as (
-    request: NextRequest,
-  ) => ReturnType<typeof x402PaymentMiddleware>
-  return delegate(req)
-}
+export const proxy = paymentProxy(
+  {
+    '/content/cheap': {
+      accepts: [{ scheme: 'exact', price: '$0.01', network, payTo }],
+      description: 'Access to cheap content',
+    },
+    '/content/expensive': {
+      accepts: [{ scheme: 'exact', price: '$0.25', network, payTo }],
+      description: 'Access to expensive content',
+    },
+  },
+  resourceServer,
+  undefined,
+  paywall,
+)
 
 export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico).*)', '/'],
@@ -150,10 +145,10 @@ export const config = {
 
 ### What Happens Under the Hood
 
-1. **Request Interception** - Middleware checks if the requested route requires payment
-2. **Payment Check** - If the route is protected, middleware checks for valid payment session
+1. **Request Interception** - The proxy checks if the requested route requires payment
+2. **Payment Check** - If the route is protected, the proxy checks the request for a valid payment
 3. **402 Response** - If no valid payment, returns 402 with payment requirements
-4. **Coinbase Pay Widget** - User sees payment modal powered by Coinbase
+4. **Paywall** - Browsers get the x402 paywall page, where the user connects a wallet and pays
 5. **Payment Verification** - After payment, transaction is verified on Solana blockchain via facilitator
 6. **Session Creation** - Valid payment creates a session token
 7. **Access Granted** - User can now access protected content
@@ -164,7 +159,7 @@ export const config = {
 
 ```
 x402-template/
-├── middleware.ts              # 🛡️  x402 payment middleware configuration
+├── proxy.ts                   # 🛡️  x402 payment proxy configuration
 ├── app/
 │   ├── page.tsx              # 🏠 Homepage with links to protected content
 │   ├── layout.tsx            # 📐 Root layout
@@ -191,40 +186,29 @@ The template uses sensible defaults, but you can customize by creating a `.env.l
 # Your Solana wallet address (where payments go)
 NEXT_PUBLIC_RECEIVER_ADDRESS=your_solana_address_here
 
-# Network (solana-devnet or solana for mainnet)
-NEXT_PUBLIC_NETWORK=solana-devnet
-
-# Coinbase Pay Client Key (optional, get from Coinbase Developer Portal)
-# Only used by the paywall's Coinbase Pay / Onramp widget, not to verify or settle payments
-NEXT_PUBLIC_CDP_CLIENT_KEY=your_client_key_here
+# Network as a CAIP-2 id (devnet below; mainnet is solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp)
+NEXT_PUBLIC_NETWORK=solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1
 
 # Facilitator URL (service that verifies and settles payments)
-# x402.org is testnet-only. For mainnet, use a facilitator that supports `solana`,
+# x402.org is testnet-only. For mainnet, use a facilitator that supports Solana mainnet,
 # e.g. https://facilitator.payai.network (see https://docs.x402.org/dev-tools/facilitators)
 NEXT_PUBLIC_FACILITATOR_URL=https://x402.org/facilitator
 ```
 
 ### Customizing Routes and Prices
 
-Edit `middleware.ts` to add or modify protected routes:
+Edit `proxy.ts` to add or modify protected routes:
 
 ```typescript
-const x402PaymentMiddleware = paymentMiddleware(
-  address,
+export const proxy = paymentProxy(
   {
     '/premium': {
-      price: '$1.00',
-      config: {
-        description: 'Premium content access',
-      },
-      network: 'solana',
+      accepts: [{ scheme: 'exact', price: '$1.00', network, payTo }],
+      description: 'Premium content access',
     },
     '/api/data': {
-      price: '$0.05',
-      config: {
-        description: 'API data access',
-      },
-      network: 'solana',
+      accepts: [{ scheme: 'exact', price: '$0.05', network, payTo }],
+      description: 'API data access',
     },
   },
   // ... rest of config
@@ -233,12 +217,12 @@ const x402PaymentMiddleware = paymentMiddleware(
 
 ### Network Selection
 
-You can use different networks:
+x402 v2 identifies networks by their CAIP-2 id:
 
-- `solana-devnet` - For testing (use test tokens)
-- `solana` - Mainnet, for production (real money!)
+- `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` - Devnet, for testing (use test tokens)
+- `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` - Mainnet, for production (real money!)
 
-`x402-next` only accepts these two Solana network names. Other names, such as `solana-mainnet-beta`, fail with `Unsupported network`.
+The v1 names (`solana-devnet`, `solana`) are not used in v2.
 
 ---
 
@@ -246,7 +230,7 @@ You can use different networks:
 
 ### Creating Protected Content
 
-Simply create pages under protected routes defined in your middleware:
+Simply create pages under protected routes defined in your proxy:
 
 ```tsx
 // app/content/premium/page.tsx
@@ -263,13 +247,13 @@ export default async function PremiumPage() {
 
 ### Adding New Price Tiers
 
-1. Add the route configuration in `middleware.ts`
+1. Add the route configuration in `proxy.ts`
 2. Create the corresponding page component
 3. Users will automatically be prompted to pay when accessing the route
 
 ### Testing with Devnet
 
-When using `solana-devnet`:
+When using devnet:
 
 - Payments use test tokens (no real money)
 - Perfect for development and testing
@@ -279,13 +263,13 @@ When using `solana-devnet`:
 
 To accept real payments:
 
-1. Set `NEXT_PUBLIC_NETWORK=solana` (x402 uses `solana` for mainnet, not `solana-mainnet-beta`)
-2. Set `NEXT_PUBLIC_FACILITATOR_URL` to a facilitator that supports Solana mainnet (see the note at the top of this README). With the testnet-only default, requests fail with `The facilitator did not provide a fee payer for network: solana.`
+1. Set `NEXT_PUBLIC_NETWORK=solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`
+2. Set `NEXT_PUBLIC_FACILITATOR_URL` to a facilitator that supports Solana mainnet (see the note at the top of this README). The testnet-only default does not support mainnet.
 3. Update your wallet address to your production wallet
 4. Test thoroughly before deploying!
 5. Consider implementing additional security measures
 
-> **Note:** the built-in browser paywall in `x402-next` v1 reads the payer's USDC balance through the public mainnet RPC (`https://api.mainnet-beta.solana.com`), which rejects requests from browsers with `403 Access forbidden`. On mainnet the paywall can fail at the balance step (see [#196](https://github.com/solana-foundation/templates/issues/196)). Non-browser clients that send the `X-PAYMENT` header themselves are not affected.
+> **Note:** the built-in browser paywall reads the payer's USDC balance through the public mainnet RPC (`https://api.mainnet-beta.solana.com`), which rejects requests from browsers with `403 Access forbidden`. On mainnet the paywall can fail at the balance step (see [#196](https://github.com/solana-foundation/templates/issues/196)). Non-browser clients that pay programmatically are not affected.
 
 ---
 
@@ -296,19 +280,24 @@ This template uses minimal dependencies:
 ```json
 {
   "dependencies": {
-    "next": "16.0.10",
+    "@solana/kit": "^8.5.0",
+    "@x402/core": "^2.33.0",
+    "@x402/next": "^2.33.0",
+    "@x402/paywall": "^2.33.0",
+    "@x402/svm": "^2.33.0",
+    "next": "16.4.6",
     "react": "19.2.0",
-    "react-dom": "19.2.0",
-    "viem": "^2.38.5",
-    "x402-next": "^1.1.0"
+    "react-dom": "19.2.0"
   }
 }
 ```
 
 - **next** - Next.js framework
 - **react** / **react-dom** - React library
-- **viem** - Type-safe Ethereum/Solana types
-- **x402-next** - x402 payment middleware (handles all payment logic)
+- **@x402/next** - x402 payment proxy (handles all payment logic)
+- **@x402/core** - Facilitator client
+- **@x402/svm** - Solana payment scheme (needs `@solana/kit`)
+- **@x402/paywall** - Browser paywall UI
 
 ---
 
@@ -317,7 +306,7 @@ This template uses minimal dependencies:
 ### x402 Protocol
 
 - [x402 Specification](https://github.com/x402-foundation/x402) - Official protocol documentation
-- [x402 Next Package](https://www.npmjs.com/package/x402-next) - Middleware used in this template
+- [x402 Next Package](https://www.npmjs.com/package/@x402/next) - Proxy used in this template
 
 ### Solana
 
@@ -334,14 +323,13 @@ This template uses minimal dependencies:
 
 ### Payment Not Working
 
-1. Check that your wallet address in `middleware.ts` is correct
+1. Check that `NEXT_PUBLIC_RECEIVER_ADDRESS` is correct
 2. Verify you're using the correct network (devnet vs mainnet)
 3. Check browser console for errors
-4. Ensure Coinbase Pay client key is valid
 
 ### 402 Errors Not Displaying
 
-1. Check middleware matcher configuration in `middleware.ts`
+1. Check the matcher configuration in `proxy.ts`
 2. Verify route paths match your page structure
 3. Clear Next.js cache: `rm -rf .next && pnpm dev`
 
