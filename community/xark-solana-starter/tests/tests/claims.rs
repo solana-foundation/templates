@@ -58,20 +58,24 @@ struct Env {
 
 impl Env {
     fn new(program: Program) -> Self {
+        let mut env = Self::uninitialized(program);
+        let init = ix::initialize(&program.id(), &env.admin.pubkey());
+        env.send(&[init], &[]).expect("initialize");
+        env
+    }
+
+    fn uninitialized(program: Program) -> Self {
         let mut svm = LiteSVM::new();
         let so = program.so_path();
         svm.add_program_from_file(program.id(), &so)
             .unwrap_or_else(|e| panic!("loading {} (run `just build`): {e:?}", so.display()));
         let admin = Keypair::new();
         svm.airdrop(&admin.pubkey(), 10_000_000_000).unwrap();
-        let mut env = Self {
+        Self {
             svm,
             program,
             admin,
-        };
-        let init = ix::initialize(&program.id(), &env.admin.pubkey());
-        env.send(&[init], &[]).expect("initialize");
-        env
+        }
     }
 
     fn id(&self) -> Address {
@@ -288,6 +292,37 @@ fn setup_steps_run_once() {
         let code = Code::random().unwrap();
         env.register(&code).unwrap();
         assert!(env.register(&code).is_err(), "{program:?}: second register");
+    }
+}
+
+/// Anyone can send lamports to a PDA before it exists. That must not block setup.
+#[test]
+fn prefunded_addresses_do_not_block_setup() {
+    for program in BOTH {
+        let mut env = Env::uninitialized(program);
+        // The least an attacker can send to a new address.
+        let dust = env.svm.minimum_balance_for_rent_exemption(0);
+        let config = ix::config_address(&env.id());
+        env.svm.airdrop(&config, dust).unwrap();
+        let init = ix::initialize(&env.id(), &env.admin.pubkey());
+        env.send(&[init], &[])
+            .unwrap_or_else(|e| panic!("{program:?}: initialize: {e:?}"));
+
+        let code = Code::random().unwrap();
+        let address = ix::code_address(&env.id(), &code.commitment());
+        env.svm.airdrop(&address, dust).unwrap();
+        env.register(&code)
+            .unwrap_or_else(|e| panic!("{program:?}: register: {e:?}"));
+
+        let account = env.svm.get_account(&address).unwrap();
+        assert_eq!(account.owner, env.id(), "{program:?}");
+        assert_eq!(account.data.len(), state::CODE_LEN, "{program:?}");
+        assert!(env.register(&code).is_err(), "{program:?}: second register");
+
+        let claimant = env.funded_wallet();
+        let public = PublicInputs::new(code.commitment(), &claimant.pubkey());
+        env.claim(&claimant, &prove(&code, &public), &public)
+            .unwrap_or_else(|e| panic!("{program:?}: claim: {e:?}"));
     }
 }
 

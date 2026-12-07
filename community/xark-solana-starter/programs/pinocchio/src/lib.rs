@@ -5,9 +5,11 @@ use interface::{error, ix, seeds, state, PublicInputs, PROOF_LEN};
 use pinocchio::{
     cpi::{Seed, Signer},
     error::ProgramError,
-    program_entrypoint, AccountView, Address, ProgramResult,
+    program_entrypoint,
+    sysvars::{rent::Rent, Sysvar},
+    AccountView, Address, ProgramResult,
 };
-use pinocchio_system::instructions::CreateAccount;
+use pinocchio_system::instructions::{Allocate, Assign, CreateAccount, Transfer};
 use secret_code_verifier as verifier;
 
 const _: () = assert!(verifier::NUM_PUBLIC_INPUTS == PublicInputs::COUNT);
@@ -52,8 +54,13 @@ fn initialize(program_id: &Address, accounts: &mut [AccountView]) -> ProgramResu
     }
     let bump_seed = [bump];
     let signer_seeds = [Seed::from(seeds::CONFIG), Seed::from(&bump_seed)];
-    CreateAccount::with_minimum_balance(admin, config, state::CONFIG_LEN as u64, program_id, None)?
-        .invoke_signed(&[Signer::from(&signer_seeds)])?;
+    create_pda(
+        admin,
+        config,
+        state::CONFIG_LEN,
+        program_id,
+        &[Signer::from(&signer_seeds)],
+    )?;
 
     let admin_key = *admin.address();
     let mut data = config.try_borrow_mut()?;
@@ -99,8 +106,13 @@ fn register(program_id: &Address, accounts: &mut [AccountView], args: &[u8]) -> 
         Seed::from(commitment),
         Seed::from(&bump_seed),
     ];
-    CreateAccount::with_minimum_balance(admin, code, state::CODE_LEN as u64, program_id, None)?
-        .invoke_signed(&[Signer::from(&signer_seeds)])?;
+    create_pda(
+        admin,
+        code,
+        state::CODE_LEN,
+        program_id,
+        &[Signer::from(&signer_seeds)],
+    )?;
 
     let mut data = code.try_borrow_mut()?;
     data[..8].copy_from_slice(&state::CODE_DISCRIMINATOR);
@@ -153,6 +165,54 @@ fn claim(program_id: &Address, accounts: &mut [AccountView], args: &[u8]) -> Pro
     // TODO: your logic.
     log("code claimed");
     Ok(())
+}
+
+/// Creates a PDA owned by this program.
+///
+/// `CreateAccount` fails if the address already holds lamports, and anyone can
+/// send lamports to a PDA before it exists. A funded but otherwise empty
+/// address is topped up to rent exemption, allocated and assigned instead.
+fn create_pda(
+    payer: &AccountView,
+    account: &AccountView,
+    space: usize,
+    program_id: &Address,
+    signers: &[Signer],
+) -> ProgramResult {
+    let current = account.lamports();
+    if current == 0 {
+        return CreateAccount::with_minimum_balance(
+            payer,
+            account,
+            space as u64,
+            program_id,
+            None,
+        )?
+        .invoke_signed(signers);
+    }
+    // Already created, so a second initialize or register still fails.
+    if !account.owned_by(&pinocchio_system::ID) || !account.is_data_empty() {
+        return Err(ProgramError::AccountAlreadyInitialized);
+    }
+    let required = Rent::get()?.try_minimum_balance(space)?;
+    if required > current {
+        Transfer {
+            from: payer,
+            to: account,
+            lamports: required - current,
+        }
+        .invoke()?;
+    }
+    Allocate {
+        account,
+        space: space as u64,
+    }
+    .invoke_signed(signers)?;
+    Assign {
+        account,
+        owner: program_id,
+    }
+    .invoke_signed(signers)
 }
 
 fn require_signer(account: &AccountView) -> ProgramResult {
