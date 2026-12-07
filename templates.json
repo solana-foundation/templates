@@ -589,24 +589,6 @@
         "usecase": "Starter"
       },
       {
-        "description": "React + Vite template with LazorKit passkey wallet integration for Solana",
-        "id": "gh:solana-foundation/templates/community/lazorkit-starter-vite",
-        "image": "community/lazorkit-starter-vite/og-image.png",
-        "keywords": [
-          "solana",
-          "lazorkit",
-          "passkey",
-          "smart-wallet",
-          "vite",
-          "react",
-          "typescript"
-        ],
-        "name": "lazorkit-starter-vite",
-        "path": "community/lazorkit-starter-vite",
-        "displayName": "LazorKit Starter (Vite)",
-        "usecase": "Starter"
-      },
-      {
         "description": "A modern, script-driven Solana airdrop template that distributes SOL to many recipients efficiently using a Merkle tree",
         "id": "gh:solana-foundation/templates/community/merkle-airdrop",
         "image": "community/merkle-airdrop/og-image.png",
