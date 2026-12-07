@@ -10,7 +10,7 @@ The template uses Supabase's managed PostgreSQL database, so there's no local da
 - **[Zod](https://zod.dev)** for environment variable validation (T3 Stack style)
 - **[Tailwind CSS](https://tailwindcss.com)** and **[Shadcn UI](https://ui.shadcn.com)** for styling
 - **Kit 8**, **[@solana/react](https://www.npmjs.com/package/@solana/react)** and the Kit wallet/RPC plugins for wallet connection, account queries and V1 SOL transfers
-- **Protected Routes** with authentication middleware
+- **Protected Routes** with client-side authentication checks through `ProtectedRoute`
 - **[TypeScript](https://www.typescriptlang.org)** throughout for type safety
 
 ## Prerequisites
@@ -133,8 +133,9 @@ The template connects to Solana Devnet by default, which is a test network with 
 
 If you see a yellow banner saying "You are connected to Devnet but your account is not found on this cluster," you can request an airdrop:
 
-1. Click the **Request Airdrop** button in the banner
-2. Wait a few seconds for the transaction to confirm
+1. Click **Airdrop** in the banner to open the dialog
+2. Enter the amount of test SOL and click **Request Airdrop**
+3. Wait a few seconds for the transaction to confirm
 
 **Important**: Devnet has rate limits. If you see a 429 error (Too Many Requests), you've hit the rate limit. Wait a few minutes and try again, or use a different Devnet RPC endpoint.
 

@@ -204,6 +204,51 @@ test('matches only the authenticated Solana identity', () => {
   expect(matchesWallet(null, 'A')).toBe(false)
 })
 
+test.each([
+  undefined,
+  null,
+  {},
+  { custom_claims: null },
+  { custom_claims: 'solana:A' },
+  { custom_claims: [] },
+  { custom_claims: { address: 'A' } },
+  { custom_claims: { chain: 'solana' } },
+  { custom_claims: { chain: 'ethereum', address: 'A' } },
+  { custom_claims: { chain: 'solana', address: 123 } },
+  { address: 'A', chain: 'solana' },
+])('does not authenticate incomplete or unsupported identity data (case %#)', (identity_data) => {
+  const user = { identities: [{ provider: 'web3', identity_data }] } as unknown as User
+  expect(matchesWallet(user, 'A')).toBe(false)
+})
+
+test('does not trust wallet addresses copied into editable user metadata', () => {
+  const user = {
+    user_metadata: { custom_claims: { chain: 'solana', address: 'A' } },
+    identities: [{ provider: 'email', identity_data: { custom_claims: { chain: 'solana', address: 'A' } } }],
+  } as unknown as User
+  expect(matchesWallet(user, 'A')).toBe(false)
+})
+
+test('finds the matching Web3 identity among linked providers without changing Solana address case', () => {
+  const user = {
+    identities: [
+      { provider: 'email', identity_data: { email: 'user@example.com' } },
+      { provider: 'web3', identity_data: { custom_claims: { chain: 'ethereum', address: 'A' } } },
+      {
+        provider: 'web3',
+        identity_data: {
+          sub: 'web3:solana:A',
+          custom_claims: { chain: 'solana', address: 'A', network: '', domain: 'localhost:3000', statement: 'Sign in' },
+        },
+      },
+    ],
+  } as unknown as User
+  expect(matchesWallet(user, 'A')).toBe(true)
+  expect(matchesWallet(user, 'a')).toBe(false)
+  expect(matchesWallet({ ...user, identities: [] }, 'A')).toBe(false)
+  expect(matchesWallet({ ...user, identities: undefined }, 'A')).toBe(false)
+})
+
 test('drops a response that arrives after the selected wallet changed', async () => {
   const fixture = registerTestWallet()
   const client = createAppClient(CLUSTERS[0])

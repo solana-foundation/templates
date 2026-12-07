@@ -31,12 +31,12 @@ export function signOutWalletSession(auth: WalletAuth, expectedAccessToken?: str
 }
 
 export function matchesWallet(user: User | null, address: string | undefined): boolean {
+  if (!address) return false
   return Boolean(
-    address &&
-      user?.identities?.some((identity) => {
-        const claims = identity.identity_data?.custom_claims
-        return identity.provider === 'web3' && claims?.chain === 'solana' && claims.address === address
-      }),
+    user?.identities?.some((identity) => {
+      const claims = identity.identity_data?.custom_claims
+      return identity.provider === 'web3' && claims?.chain === 'solana' && claims.address === address
+    }),
   )
 }
 
