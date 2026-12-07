@@ -141,21 +141,6 @@
         "path": "kit/nextjs-subscriptions"
       },
       {
-        "description": "Pinocchio Counter Program",
-        "id": "gh:solana-foundation/templates/kit/pinocchio-counter",
-        "image": "kit/pinocchio-counter/og-image.png",
-        "keywords": [
-          "pinocchio",
-          "counter",
-          "native",
-          "solana-program"
-        ],
-        "name": "pinocchio-counter",
-        "path": "kit/pinocchio-counter",
-        "displayName": "Pinocchio Counter",
-        "usecase": "Program Development"
-      },
-      {
         "description": "React + Vite, Tailwind, @solana/react-hooks",
         "id": "gh:solana-foundation/templates/kit/react-vite",
         "image": "kit/react-vite/og-image.png",
@@ -171,7 +156,7 @@
         "path": "kit/react-vite"
       },
       {
-        "description": "React + Vite, Tailwind, @solana/react-hooks, Anchor vault program",
+        "description": "React + Vite, Tailwind, Kit 8 wallet integration, Anchor vault program",
         "id": "gh:solana-foundation/templates/kit/react-vite-anchor",
         "image": "kit/react-vite-anchor/og-image.png",
         "keywords": [
@@ -194,88 +179,111 @@
     "path": "mobile",
     "templates": [
       {
+        "description": "A template for building a Solana mobile app with Expo, React Native, Solana Kit, Anchor, and Uniwind.",
+        "id": "gh:solana-foundation/templates/mobile/expo-kit-anchor",
+        "image": "mobile/expo-kit-anchor/og-image.png",
+        "keywords": [
+          "anchor",
+          "expo",
+          "mobile-wallet-adapter",
+          "react-native",
+          "solana-kit",
+          "tailwind",
+          "uniwind"
+        ],
+        "name": "expo-kit-anchor",
+        "path": "mobile/expo-kit-anchor",
+        "displayName": "Expo Kit Anchor example",
+        "usecase": "Mobile"
+      },
+      {
         "description": "A minimal template for building a Solana mobile app with Expo, React Native, and Solana Kit.",
-        "id": "gh:solana-foundation/templates/mobile/kit-expo-minimal",
-        "image": "mobile/kit-expo-minimal/og-image.png",
+        "id": "gh:solana-foundation/templates/mobile/expo-kit-minimal",
+        "image": "mobile/expo-kit-minimal/og-image.png",
         "keywords": [
           "expo",
           "mobile-wallet-adapter",
           "react-native",
           "solana-kit"
         ],
-        "name": "kit-expo-minimal",
-        "path": "mobile/kit-expo-minimal",
-        "displayName": "Minimal Mobile Kit Expo example",
+        "name": "expo-kit-minimal",
+        "path": "mobile/expo-kit-minimal",
+        "displayName": "Expo Kit Minimal example",
         "usecase": "Mobile"
       },
       {
-        "description": "A Solana mobile app with Expo, Privy auth, Solana Kit, and Uniwind.",
-        "id": "gh:solana-foundation/templates/mobile/kit-expo-privy",
-        "image": "mobile/kit-expo-privy/og-image.png",
+        "description": "A template for building a Solana mobile app with Expo, React Native, Solana Kit, Pinocchio, and Uniwind.",
+        "id": "gh:solana-foundation/templates/mobile/expo-kit-pinocchio",
+        "image": "mobile/expo-kit-pinocchio/og-image.png",
         "keywords": [
           "expo",
-          "privy",
+          "mobile-wallet-adapter",
+          "pinocchio",
           "react-native",
           "solana-kit",
           "tailwind",
           "uniwind"
         ],
-        "name": "kit-expo-privy",
-        "path": "mobile/kit-expo-privy",
-        "displayName": "Privy Mobile Kit Expo example",
+        "name": "expo-kit-pinocchio",
+        "path": "mobile/expo-kit-pinocchio",
+        "displayName": "Expo Kit Pinocchio example",
         "usecase": "Mobile"
       },
       {
         "description": "A template for building a Solana mobile app with Expo, React Native, Solana Kit, and Uniwind.",
-        "id": "gh:solana-foundation/templates/mobile/kit-expo-uniwind",
-        "image": "mobile/kit-expo-uniwind/og-image.png",
+        "id": "gh:solana-foundation/templates/mobile/expo-kit-uniwind",
+        "image": "mobile/expo-kit-uniwind/og-image.png",
         "keywords": [
           "expo",
           "mobile-wallet-adapter",
           "react-native",
           "solana-kit",
-          "uniwind",
-          "tailwind"
+          "tailwind",
+          "uniwind"
         ],
-        "name": "kit-expo-uniwind",
-        "path": "mobile/kit-expo-uniwind",
-        "displayName": "Uniwind Mobile Kit Expo example",
+        "name": "expo-kit-uniwind",
+        "path": "mobile/expo-kit-uniwind",
+        "displayName": "Expo Kit Uniwind example",
         "usecase": "Mobile"
       },
       {
-        "description": "A template for building a Solana mobile app with Expo and React Native.",
-        "id": "gh:solana-foundation/templates/mobile/web3js-expo",
-        "image": "mobile/web3js-expo/og-image.png",
+        "description": "A Solana mobile app template with Expo, React Native, Solana Kit, Mobile Wallet Adapter actions, and Uniwind.",
+        "id": "gh:solana-foundation/templates/mobile/expo-kit-wallet",
+        "image": "mobile/expo-kit-wallet/og-image.png",
         "keywords": [
           "expo",
           "mobile-wallet-adapter",
           "react-native",
-          "solana-web3js"
+          "solana-kit",
+          "tailwind",
+          "uniwind",
+          "wallet",
+          "wallet-ui"
         ],
-        "name": "web3js-expo",
-        "path": "mobile/web3js-expo",
-        "displayName": "Mobile Expo Boilerplate",
+        "name": "expo-kit-wallet",
+        "path": "mobile/expo-kit-wallet",
+        "displayName": "Expo Kit Wallet example",
         "usecase": "Mobile"
       },
       {
         "description": "A minimal template for building a Solana mobile app with Expo and React Native.",
-        "id": "gh:solana-foundation/templates/mobile/web3js-expo-minimal",
-        "image": "mobile/web3js-expo-minimal/og-image.png",
+        "id": "gh:solana-foundation/templates/mobile/expo-web3js-minimal",
+        "image": "mobile/expo-web3js-minimal/og-image.png",
         "keywords": [
           "expo",
           "mobile-wallet-adapter",
           "react-native",
           "solana-web3js"
         ],
-        "name": "web3js-expo-minimal",
-        "path": "mobile/web3js-expo-minimal",
-        "displayName": "Minimal Mobile Expo example",
+        "name": "expo-web3js-minimal",
+        "path": "mobile/expo-web3js-minimal",
+        "displayName": "Expo Web3.js Minimal example",
         "usecase": "Mobile"
       },
       {
         "description": "A template for building a Solana mobile app with Expo and React Native Paper.",
-        "id": "gh:solana-foundation/templates/mobile/web3js-expo-paper",
-        "image": "mobile/web3js-expo-paper/og-image.png",
+        "id": "gh:solana-foundation/templates/mobile/expo-web3js-paper",
+        "image": "mobile/expo-web3js-paper/og-image.png",
         "keywords": [
           "expo",
           "mobile-wallet-adapter",
@@ -283,124 +291,180 @@
           "react-native-paper",
           "solana-web3js"
         ],
-        "name": "web3js-expo-paper",
-        "path": "mobile/web3js-expo-paper",
-        "displayName": "Paper Boilerplate",
+        "name": "expo-web3js-paper",
+        "path": "mobile/expo-web3js-paper",
+        "displayName": "Expo Web3.js Paper example",
+        "usecase": "Mobile"
+      },
+      {
+        "description": "A wallet template for building a Solana mobile app with Expo, React Native, and Web3.js.",
+        "id": "gh:solana-foundation/templates/mobile/expo-web3js-wallet",
+        "image": "mobile/expo-web3js-wallet/og-image.png",
+        "keywords": [
+          "expo",
+          "mobile-wallet-adapter",
+          "react-native",
+          "solana-web3js",
+          "wallet",
+          "wallet-ui"
+        ],
+        "name": "expo-web3js-wallet",
+        "path": "mobile/expo-web3js-wallet",
+        "displayName": "Expo Web3.js Wallet example",
+        "usecase": "Mobile"
+      },
+      {
+        "description": "A minimal native Android template for building a Solana mobile app with Kotlin, Jetpack Compose, and Seeker Connect.",
+        "id": "gh:solana-foundation/templates/mobile/kotlin-compose-minimal",
+        "image": "mobile/kotlin-compose-minimal/og-image.png",
+        "keywords": [
+          "android",
+          "jetpack-compose",
+          "kotlin",
+          "mobile-wallet-adapter",
+          "seeker-connect",
+          "solana"
+        ],
+        "name": "kotlin-compose-minimal",
+        "path": "mobile/kotlin-compose-minimal",
+        "displayName": "Kotlin Compose Minimal example",
+        "usecase": "Mobile"
+      },
+      {
+        "description": "A template for building a Solana web app with React, Vite, shadcn/ui, Solana Kit, and Mobile Wallet Adapter.",
+        "id": "gh:solana-foundation/templates/mobile/react-kit-shadcn",
+        "image": "mobile/react-kit-shadcn/og-image.png",
+        "keywords": [
+          "mobile-wallet-adapter",
+          "react",
+          "shadcn",
+          "solana-kit",
+          "tailwind",
+          "vite",
+          "wallet"
+        ],
+        "name": "react-kit-shadcn",
+        "path": "mobile/react-kit-shadcn",
+        "displayName": "React Kit shadcn/ui example",
+        "usecase": "Mobile"
+      },
+      {
+        "description": "A sample collaborative savings app with time-locked, multi-signature pots, built with Expo, React Native, Solana Kit, Anchor, and Uniwind.",
+        "id": "gh:solana-foundation/templates/mobile/sample-expo-kit-cause-pots",
+        "image": "mobile/sample-expo-kit-cause-pots/og-image.png",
+        "keywords": [
+          "anchor",
+          "expo",
+          "mobile-wallet-adapter",
+          "react-native",
+          "sample",
+          "solana-kit",
+          "tailwind",
+          "uniwind"
+        ],
+        "name": "sample-expo-kit-cause-pots",
+        "path": "mobile/sample-expo-kit-cause-pots",
+        "displayName": "Cause Pots sample",
+        "usecase": "Mobile"
+      },
+      {
+        "description": "A sample Solana mobile app with Expo, Privy auth, Solana Kit, and Uniwind.",
+        "id": "gh:solana-foundation/templates/mobile/sample-expo-kit-privy",
+        "image": "mobile/sample-expo-kit-privy/og-image.png",
+        "keywords": [
+          "expo",
+          "privy",
+          "react-native",
+          "sample",
+          "solana-kit",
+          "tailwind",
+          "uniwind"
+        ],
+        "name": "sample-expo-kit-privy",
+        "path": "mobile/sample-expo-kit-privy",
+        "displayName": "Expo Kit Privy sample",
+        "usecase": "Mobile"
+      },
+      {
+        "description": "A sample Solana web app with React, Privy auth, Solana Kit, and Mobile Wallet Adapter.",
+        "id": "gh:solana-foundation/templates/mobile/sample-react-kit-privy",
+        "image": "mobile/sample-react-kit-privy/og-image.png",
+        "keywords": [
+          "mobile-wallet-adapter",
+          "privy",
+          "react",
+          "sample",
+          "shadcn",
+          "solana-kit",
+          "tailwind",
+          "vite",
+          "wallet"
+        ],
+        "name": "sample-react-kit-privy",
+        "path": "mobile/sample-react-kit-privy",
+        "displayName": "React Kit Privy sample",
+        "usecase": "Mobile"
+      },
+      {
+        "description": "A minimal template for building a Solana web app with plain TypeScript, Vite, Solana Kit, and Mobile Wallet Adapter — no framework.",
+        "id": "gh:solana-foundation/templates/mobile/typescript-kit-minimal",
+        "image": "mobile/typescript-kit-minimal/og-image.png",
+        "keywords": [
+          "mobile-wallet-adapter",
+          "solana-kit",
+          "typescript",
+          "vite",
+          "wallet",
+          "wallet-standard"
+        ],
+        "name": "typescript-kit-minimal",
+        "path": "mobile/typescript-kit-minimal",
+        "displayName": "TypeScript Kit Minimal example",
         "usecase": "Mobile"
       }
     ]
   },
   {
-    "description": "Templates using @solana/web3.js (legacy)",
+    "description": "Templates using @solana/web3.js v3 and @solana/wallet-adapter",
     "name": "Web3.js Templates",
     "path": "web3js",
     "templates": [
       {
-        "description": "Next.js, Tailwind, @solana/web3.js, Wallet Adapter",
-        "id": "gh:solana-foundation/templates/web3js/web3js-next-tailwind",
-        "image": "web3js/web3js-next-tailwind/og-image.png",
+        "description": "Next.js, Tailwind, @solana/web3.js v3, Wallet Adapter v3, SIWS, SPL tokens",
+        "id": "gh:solana-foundation/templates/web3js/web3js-nextjs",
+        "image": "web3js/web3js-nextjs/og-image.png",
         "keywords": [
           "nextjs",
           "react",
+          "siws",
           "solana-web3js",
+          "spl-token",
           "tailwind",
           "typescript",
           "wallet-adapter"
         ],
-        "name": "web3js-next-tailwind",
-        "path": "web3js/web3js-next-tailwind",
-        "displayName": "Web3js Boilerplate",
-        "usecase": "Legacy"
+        "name": "web3js-nextjs",
+        "path": "web3js/web3js-nextjs",
+        "displayName": "Web3.js v3 Next.js",
+        "usecase": "Starter"
       },
       {
-        "description": "Next.js, Tailwind, @solana/web3.js, Wallet Adapter, basic Anchor program",
-        "id": "gh:solana-foundation/templates/web3js/web3js-next-tailwind-basic",
-        "image": "web3js/web3js-next-tailwind-basic/og-image.png",
-        "keywords": [
-          "anchor-basic",
-          "nextjs",
-          "react",
-          "solana-web3js",
-          "tailwind",
-          "typescript",
-          "wallet-adapter"
-        ],
-        "name": "web3js-next-tailwind-basic",
-        "path": "web3js/web3js-next-tailwind-basic",
-        "displayName": "Web3js Basic",
-        "usecase": "Legacy"
-      },
-      {
-        "description": "Next.js, Tailwind, @solana/web3.js, Wallet Adapter, Anchor Counter program",
-        "id": "gh:solana-foundation/templates/web3js/web3js-next-tailwind-counter",
-        "image": "web3js/web3js-next-tailwind-counter/og-image.png",
-        "keywords": [
-          "anchor-counter",
-          "nextjs",
-          "react",
-          "solana-web3js",
-          "tailwind",
-          "typescript",
-          "wallet-adapter"
-        ],
-        "name": "web3js-next-tailwind-counter",
-        "path": "web3js/web3js-next-tailwind-counter",
-        "displayName": "Web3js Counter",
-        "usecase": "Legacy"
-      },
-      {
-        "description": "React + Vite, Tailwind, @solana/web3.js, Wallet Adapter",
-        "id": "gh:solana-foundation/templates/web3js/web3js-react-vite-tailwind",
-        "image": "web3js/web3js-react-vite-tailwind/og-image.png",
+        "description": "React + Vite, Tailwind, @solana/web3.js v3, Wallet Adapter v3, SPL tokens",
+        "id": "gh:solana-foundation/templates/web3js/web3js-react-vite",
+        "image": "web3js/web3js-react-vite/og-image.png",
         "keywords": [
           "react",
           "solana-web3js",
+          "spl-token",
           "tailwind",
           "typescript",
           "vite",
           "wallet-adapter"
         ],
-        "name": "web3js-react-vite-tailwind",
-        "path": "web3js/web3js-react-vite-tailwind",
-        "displayName": "Web3js Boilerplate (Vite)",
-        "usecase": "Legacy"
-      },
-      {
-        "description": "React + Vite, Tailwind, @solana/web3.js, Wallet Adapter, basic Anchor program",
-        "id": "gh:solana-foundation/templates/web3js/web3js-react-vite-tailwind-basic",
-        "image": "web3js/web3js-react-vite-tailwind-basic/og-image.png",
-        "keywords": [
-          "anchor-basic",
-          "react",
-          "solana-web3js",
-          "tailwind",
-          "typescript",
-          "vite",
-          "wallet-adapter"
-        ],
-        "name": "web3js-react-vite-tailwind-basic",
-        "path": "web3js/web3js-react-vite-tailwind-basic",
-        "displayName": "Web3js Basic",
-        "usecase": "Legacy"
-      },
-      {
-        "description": "React + Vite, Tailwind, @solana/web3.js, Wallet Adapter, Anchor Counter program",
-        "id": "gh:solana-foundation/templates/web3js/web3js-react-vite-tailwind-counter",
-        "image": "web3js/web3js-react-vite-tailwind-counter/og-image.png",
-        "keywords": [
-          "anchor-counter",
-          "web3js",
-          "react",
-          "solana-web3js",
-          "tailwind",
-          "typescript",
-          "vite",
-          "wallet-adapter"
-        ],
-        "name": "web3js-react-vite-tailwind-counter",
-        "path": "web3js/web3js-react-vite-tailwind-counter",
-        "displayName": "Web3js Counter",
-        "usecase": "Legacy"
+        "name": "web3js-react-vite",
+        "path": "web3js/web3js-react-vite",
+        "displayName": "Web3.js v3 React + Vite",
+        "usecase": "Starter"
       }
     ]
   },
@@ -428,23 +492,26 @@
         "usecase": "Starter"
       },
       {
-        "description": "Next.js + Tailwind template showing basic Drift Protocol integration",
-        "id": "gh:solana-foundation/templates/community/drift-hello-world",
-        "image": "community/drift-hello-world/og-image.png",
+        "description": "Next.js chat, end-to-end encrypted from the browser to an attested enclave, through Nito",
+        "id": "gh:solana-foundation/templates/community/confidential-chat",
+        "image": "community/confidential-chat/og-image.png",
         "keywords": [
-          "drift",
-          "defi",
-          "perps",
           "nextjs",
-          "tailwind",
+          "react",
           "typescript",
-          "solana",
-          "wallet-adapter"
+          "tailwind",
+          "ai",
+          "chat",
+          "confidential-computing",
+          "end-to-end-encryption",
+          "attestation",
+          "nito",
+          "tinfoil"
         ],
-        "name": "drift-hello-world",
-        "path": "community/drift-hello-world",
-        "displayName": "Drift Hello World",
-        "usecase": "DeFi"
+        "name": "confidential-chat",
+        "path": "community/confidential-chat",
+        "displayName": "Confidential Chat",
+        "usecase": "Starter"
       },
       {
         "description": "Approval-gated Eve agent that buys sandbox API access with Pay.sh",
@@ -467,7 +534,7 @@
         "usecase": "Payments"
       },
       {
-        "description": "x402 protocol implementation for Solana with Facilitator and Server apps using TypeScript and @solana/kit",
+        "description": "Sponsored V1 SOL payments with Kit 8, Express and a separate facilitator",
         "id": "gh:solana-foundation/templates/community/kit-node-solanax402",
         "image": "community/kit-node-solanax402/og-image.png",
         "keywords": [
@@ -548,7 +615,7 @@
           "react",
           "tailwind",
           "typescript",
-          "framework-kit"
+          "solana-kit"
         ],
         "name": "merkle-airdrop",
         "path": "community/merkle-airdrop",
@@ -772,7 +839,7 @@
         "usecase": "Payments"
       },
       {
-        "description": "Next.js Solana starter with X402 payment protocol integration",
+        "description": "Next.js Solana starter with x402 payment protocol integration",
         "id": "gh:solana-foundation/templates/community/x402-template",
         "image": "community/x402-template/og-image.png",
         "keywords": [
@@ -784,7 +851,7 @@
         ],
         "name": "x402-template",
         "path": "community/x402-template",
-        "displayName": "X402 Next.js",
+        "displayName": "x402 Next.js",
         "usecase": "Payments"
       },
       {

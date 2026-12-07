@@ -1,17 +1,12 @@
+import { createKitClient, sendKitTransaction } from './kit-client'
+
 // Codama-generated client imports
 import { getInitializeAirdropInstruction } from '../generated/clients/ts/instructions/initializeAirdrop'
 import * as fs from 'fs'
 import type { RecipientsFile, GillInitializationResult } from './types'
-import {
-  createSolanaClient,
-  createKeyPairSignerFromBytes,
-  address,
-  getProgramDerivedAddress,
-  createTransaction,
-} from 'gill'
+import { createKeyPairSignerFromBytes, address, getProgramDerivedAddress } from '@solana/kit'
 import {
   buildGillProgramIfNeeded,
-  deployGillProgram,
   getGillProgramStatus,
   ensureGillProgramIdConsistency,
   type GillBuildConfig,
@@ -33,7 +28,7 @@ export async function checkGillPreRequisites(
   const issues: string[] = []
   let needsBuild = false
 
-  const buildConfig: GillBuildConfig = { workingDir }
+  const buildConfig: GillBuildConfig = { workingDir, network: config.network }
 
   const status = getGillProgramStatus(buildConfig)
   if (!status.built) {
@@ -59,34 +54,34 @@ export async function fixGillInitializationIssues(config: GillInitializerConfig 
   const { workingDir = '.', verbose = false } = config
 
   try {
-    console.log('🔧 Checking and fixing common issues... (Gill)')
+    console.log('🔧 Checking and fixing common issues... (Kit)')
 
     const { needsBuild, issues } = await checkGillPreRequisites(config)
 
     if (issues.length === 0) {
-      console.log('✅ No issues detected (Gill)')
+      console.log('✅ No issues detected (Kit)')
       return true
     }
 
-    console.log(`⚠️  Found issues: ${issues.join(', ')} (Gill)`)
+    console.log(`⚠️  Found issues: ${issues.join(', ')} (Kit)`)
 
     if (needsBuild) {
-      const buildConfig: GillBuildConfig = { workingDir, verbose }
+      const buildConfig: GillBuildConfig = { workingDir, verbose, network: config.network }
 
       const consistencyFixed = await ensureGillProgramIdConsistency(undefined, buildConfig)
       if (!consistencyFixed) {
-        console.error('❌ Failed to fix program ID consistency (Gill)')
+        console.error('❌ Failed to fix program ID consistency (Kit)')
         return false
       }
 
       const buildResult = await buildGillProgramIfNeeded(true, buildConfig)
       if (!buildResult.success) {
-        console.error('❌ Build failed during issue fixing (Gill)')
+        console.error('❌ Build failed during issue fixing (Kit)')
         return false
       }
     }
 
-    console.log('✅ Issues fixed successfully! (Gill)')
+    console.log('✅ Issues fixed successfully! (Kit)')
     return true
   } catch (error) {
     console.error('❌ Error fixing issues:', error)
@@ -98,10 +93,10 @@ export async function initializeGillAirdrop(
   recipientsFile: string = 'recipients.json',
   config: GillInitializerConfig = {},
 ): Promise<GillInitializationResult> {
-  const { network = 'devnet', walletPath = './deploy-wallet.json', workingDir = '.', verbose = false } = config
+  const { network = 'devnet', walletPath = './deploy-wallet.json', workingDir = '.' } = config
 
   try {
-    console.log('🚀 Initializing airdrop with Gill...\n')
+    console.log('🚀 Initializing airdrop with Kit...\n')
 
     const issuesFixed = await fixGillInitializationIssues(config)
     if (!issuesFixed) {
@@ -123,24 +118,22 @@ export async function initializeGillAirdrop(
       }
     }
 
-    console.log(`📋 Loaded ${recipientsData.recipients.length} recipients (Gill)`)
-    console.log(`💰 Total amount: ${parseInt(recipientsData.totalAmount) / 1e9} SOL (Gill)`)
-    console.log(`🌳 Merkle root: ${recipientsData.merkleRoot} (Gill)`)
+    console.log(`📋 Loaded ${recipientsData.recipients.length} recipients (Kit)`)
+    console.log(`💰 Total amount: ${parseInt(recipientsData.totalAmount) / 1e9} SOL (Kit)`)
+    console.log(`🌳 Merkle root: ${recipientsData.merkleRoot} (Kit)`)
 
-    console.log('📡 Setting up Gill client...')
-    const client = createSolanaClient({
-      urlOrMoniker: network === 'devnet' ? 'devnet' : `https://api.${network}.solana.com`,
-    })
-    const { rpc, sendAndConfirmTransaction } = client
-
+    console.log('📡 Setting up Kit client...')
     const walletData = fs.readFileSync(walletPath, 'utf8')
     const walletArray = JSON.parse(walletData)
     const walletBytes = new Uint8Array(walletArray)
     const authoritySigner = await createKeyPairSignerFromBytes(walletBytes)
 
-    console.log(`👤 Authority: ${authoritySigner.address} (Gill)`)
+    const client = createKitClient(authoritySigner, network, config.rpcUrl)
+    const { rpc } = client
 
-    const buildConfig: GillBuildConfig = { workingDir }
+    console.log(`👤 Authority: ${authoritySigner.address} (Kit)`)
+
+    const buildConfig: GillBuildConfig = { workingDir, network }
     const status = getGillProgramStatus(buildConfig)
 
     if (!status.programId) {
@@ -151,16 +144,16 @@ export async function initializeGillAirdrop(
     }
 
     const programAddress = address(status.programId)
-    console.log(`📍 Program ID: ${programAddress} (Gill)`)
+    console.log(`📍 Program ID: ${programAddress} (Kit)`)
 
     // Ensure Codama client is in sync with current program ID
-    console.log('🔄 Checking Codama client sync... (Gill)')
-    const codamaSynced = await ensureGillCodamaSync({ workingDir })
+    console.log('🔄 Checking Codama client sync... (Kit)')
+    const codamaSynced = await ensureGillCodamaSync({ workingDir, network })
     if (!codamaSynced) {
-      console.log('⚠️  Warning: Could not sync Codama client. Proceeding anyway... (Gill)')
+      return { success: false, error: 'Codama client is not synchronized. Regenerate the client and retry explicitly.' }
     }
 
-    console.log('🔍 Verifying program exists on-chain... (Gill)')
+    console.log('🔍 Verifying program exists on-chain... (Kit)')
     try {
       const programInfo = await rpc.getAccountInfo(programAddress).send()
       if (!programInfo.value) {
@@ -169,7 +162,7 @@ export async function initializeGillAirdrop(
           error: 'Program account not found on-chain. Please deploy the program first using: npm run airdrop:setup',
         }
       }
-      console.log('✅ Program verified on-chain (Gill)')
+      console.log('✅ Program verified on-chain (Kit)')
     } catch (error) {
       return {
         success: false,
@@ -181,13 +174,13 @@ export async function initializeGillAirdrop(
       programAddress,
       seeds: ['merkle_tree'],
     })
-    console.log(`🏛️  Airdrop state PDA: ${airdropStatePda} (Gill)`)
+    console.log(`🏛️  Airdrop state PDA: ${airdropStatePda} (Kit)`)
 
     // Step 7: Check if already initialized
     try {
       const existingStateInfo = await rpc.getAccountInfo(address(airdropStatePda)).send()
       if (existingStateInfo.value) {
-        console.log('⚠️  Airdrop already initialized (detected via Gill)')
+        console.log('⚠️  Airdrop already initialized (detected via Kit)')
         console.log(`   PDA: ${airdropStatePda}`)
 
         return {
@@ -197,82 +190,36 @@ export async function initializeGillAirdrop(
         }
       }
     } catch {
-      console.log('✅ Airdrop not yet initialized, proceeding... (Gill)')
+      console.log('✅ Airdrop not yet initialized, proceeding... (Kit)')
     }
 
-    console.log('📤 Preparing initialize transaction... (Codama + Gill)')
+    console.log('📤 Preparing initialize transaction... (Codama + Kit)')
 
     const merkleRootHex = recipientsData.merkleRoot.replace('0x', '')
     const merkleRootBytes = new Uint8Array(Buffer.from(merkleRootHex, 'hex'))
 
-    const signer = await createKeyPairSignerFromBytes(walletBytes)
-
-    const initializeInstruction = getInitializeAirdropInstruction({
-      airdropState: address(airdropStatePda),
-      authority: signer,
-      merkleRoot: merkleRootBytes,
-      amount: BigInt(recipientsData.totalAmount),
-    })
-
-    const { value: latestBlockhash } = await rpc.getLatestBlockhash().send()
-
-    // Create transaction using Gill
-    const transaction = createTransaction({
-      version: 'legacy',
-      feePayer: signer,
-      instructions: [initializeInstruction],
-      latestBlockhash,
-    })
+    const initializeInstruction = getInitializeAirdropInstruction(
+      {
+        airdropState: address(airdropStatePda),
+        authority: authoritySigner,
+        merkleRoot: merkleRootBytes,
+        amount: BigInt(recipientsData.totalAmount),
+      },
+      { programAddress },
+    )
 
     let signature: string
     try {
-      signature = await sendAndConfirmTransaction(transaction)
-
-      console.log('✅ Transaction sent successfully! (Codama + Gill)')
-      console.log(`📋 Transaction signature: ${signature}`)
-      console.log(`🔍 View on explorer: https://explorer.solana.com/tx/${signature}?cluster=${network}`)
+      signature = await sendKitTransaction(client, [initializeInstruction])
+      console.log(`Transaction signature: ${signature}`)
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error)
-      if (errorMessage.includes('DeclaredProgramIdMismatch')) {
-        console.log('⚠️  Program ID mismatch detected, attempting fresh deployment... (Gill)')
-
-        try {
-          const deployResult = await deployGillProgram(undefined, { workingDir, verbose })
-          if (!deployResult.success) {
-            return {
-              success: false,
-              error: `Fresh deployment failed: ${deployResult.error}`,
-            }
-          }
-
-          console.log('✅ Fresh deployment completed, retrying initialization... (Gill)')
-
-          const retryTransaction = createTransaction({
-            version: 'legacy',
-            feePayer: signer,
-            instructions: [initializeInstruction],
-            latestBlockhash: (await rpc.getLatestBlockhash().send()).value,
-          })
-
-          signature = await sendAndConfirmTransaction(retryTransaction)
-
-          console.log('✅ Transaction sent successfully after retry! (Codama + Gill)')
-          console.log(`📋 Transaction signature: ${signature}`)
-        } catch (retryError) {
-          return {
-            success: false,
-            error: `Failed to initialize after fresh deployment: ${retryError}`,
-          }
-        }
-      } else {
-        return {
-          success: false,
-          error: `Failed to send initialization transaction: ${error}`,
-        }
+      return {
+        success: false,
+        error: `Failed to send initialization transaction: ${error}. Check program ID consistency and deployment explicitly; no automatic redeployment was attempted.`,
       }
     }
 
-    console.log('🔍 Verifying airdrop state... (Gill)')
+    console.log('🔍 Verifying airdrop state... (Kit)')
     await new Promise((resolve) => setTimeout(resolve, 3000))
 
     let verificationAttempts = 0
@@ -282,7 +229,7 @@ export async function initializeGillAirdrop(
       try {
         const airdropStateInfo = await rpc.getAccountInfo(address(airdropStatePda)).send()
         if (airdropStateInfo.value) {
-          console.log('✅ Airdrop initialized and verified successfully! (Gill)')
+          console.log('✅ Airdrop initialized and verified successfully! (Kit)')
           console.log(`   PDA: ${airdropStatePda}`)
 
           return {
@@ -296,7 +243,7 @@ export async function initializeGillAirdrop(
       } catch {
         verificationAttempts++
         if (verificationAttempts >= maxAttempts) {
-          console.log('⚠️  Verification failed, but initialization likely succeeded (Gill)')
+          console.log('⚠️  Verification failed, but initialization likely succeeded (Kit)')
           console.log('   Check the transaction on the explorer to confirm')
 
           return {
@@ -308,7 +255,7 @@ export async function initializeGillAirdrop(
           }
         }
 
-        console.log(`🔄 Verification attempt ${verificationAttempts} failed, retrying... (Gill)`)
+        console.log(`🔄 Verification attempt ${verificationAttempts} failed, retrying... (Kit)`)
         await new Promise((resolve) => setTimeout(resolve, 2000))
       }
     }

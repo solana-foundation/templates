@@ -1,9 +1,9 @@
 #!/usr/bin/env ts-node
 
 import { createGillWalletClient } from '../lib/wallet-manager'
-import { address } from 'gill'
+import { address } from '@solana/kit'
 import * as fs from 'fs'
-import type { TestWalletsData } from '../lib/types'
+import type { GillWalletInfo, TestWalletsData } from '../lib/types'
 
 /**
  * Extract a specific wallet file from test-wallets.json
@@ -33,17 +33,24 @@ export function extractWallet(walletName: string, outputPath?: string): boolean 
   }
 }
 
-function loadWallets(): { deployWallet: any | null; testWallets: any[] } {
+function loadWallets(): { deployWallet: GillWalletInfo | null; testWallets: GillWalletInfo[] } {
   try {
     if (!fs.existsSync('test-wallets.json')) {
       return { deployWallet: null, testWallets: [] }
     }
 
     const data = fs.readFileSync('test-wallets.json', 'utf8')
-    const walletsData: TestWalletsData = JSON.parse(data)
+    const walletsData: {
+      wallets: (Omit<TestWalletsData['wallets'][number], 'address'> & { address?: string; publicKey?: string })[]
+    } = JSON.parse(data)
+    const wallets = walletsData.wallets.map((wallet) => {
+      const publicAddress = wallet.address || wallet.publicKey
+      if (!publicAddress) throw new Error('Stored wallet is missing its public address')
+      return { ...wallet, address: address(publicAddress) }
+    })
 
-    const deployWallet = walletsData.wallets.find((w) => w.isDeployWallet || w.name === 'deploy-wallet')
-    const testWallets = walletsData.wallets.filter((w) => !w.isDeployWallet && w.name !== 'deploy-wallet')
+    const deployWallet = wallets.find((w) => w.isDeployWallet || w.name === 'deploy-wallet')
+    const testWallets = wallets.filter((w) => !w.isDeployWallet && w.name !== 'deploy-wallet')
 
     return { deployWallet: deployWallet || null, testWallets }
   } catch (error) {
@@ -155,7 +162,7 @@ export async function listGillWallets(): Promise<void> {
       return
     }
 
-    console.log(`📋 Available wallets (${allWallets.length}) - Gill version:`)
+    console.log(`📋 Available wallets (${allWallets.length}) - Kit version:`)
 
     const client = createGillWalletClient({ network: 'devnet' })
 
@@ -167,24 +174,24 @@ export async function listGillWallets(): Promise<void> {
       console.log(`     Keypair File: ${wallet.keypairFile}`)
 
       try {
-        // Check balance using Gill
+        // Check balance using Kit
         const balance = await client.rpc.getBalance(address(wallet.address)).send()
         const balanceSol = Number(balance.value) / 1e9
-        console.log(`     Balance: ${balanceSol.toFixed(4)} SOL (via Gill)`)
+        console.log(`     Balance: ${balanceSol.toFixed(4)} SOL (via Kit)`)
       } catch {
-        console.log(`     Balance: Unable to fetch (via Gill)`)
+        console.log(`     Balance: Unable to fetch (via Kit)`)
       }
 
       console.log('')
     }
   } catch (error) {
-    console.error('❌ Error listing wallets with Gill:', error)
+    console.error('❌ Error listing wallets with Kit:', error)
   }
 }
 
 if (require.main === module) {
   if (process.argv.includes('--list')) {
-    // Use Gill version for listing
+    // Use Kit version for listing
     listGillWallets()
   } else {
     main()

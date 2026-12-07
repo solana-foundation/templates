@@ -1,13 +1,15 @@
-import { execSync } from 'child_process'
+import { execFileSync, execSync } from 'child_process'
 import * as fs from 'fs'
 import type { GillDeploymentResult } from './types'
+import { getGillConfiguredProgramId, updateGillAnchorProgramId } from './file-manager'
 
-import { address, type Address } from 'gill'
+import { address, type Address } from '@solana/kit'
 
 export interface GillBuildConfig {
   workingDir?: string
   network?: 'devnet' | 'mainnet' | 'testnet'
   verbose?: boolean
+  rpcUrl?: string
 }
 
 interface BuildState {
@@ -82,14 +84,7 @@ export function getGillDeployedProgramId(config: GillBuildConfig = {}): string |
 
 export function getGillAnchorProgramId(config: GillBuildConfig = {}): string | null {
   const { workingDir = '.' } = config
-
-  try {
-    const anchorContent = fs.readFileSync(`${workingDir}/Anchor.toml`, 'utf8')
-    const match = anchorContent.match(/solana_distributor = "([^"]+)"/)
-    return match ? match[1] : null
-  } catch {
-    return null
-  }
+  return getGillConfiguredProgramId({ ...config, workingDir })
 }
 
 export async function buildGillProgramIfNeeded(
@@ -102,12 +97,12 @@ export async function buildGillProgramIfNeeded(
     const currentHash = getGillSourceHash(config)
 
     if (!force && buildState.lastBuildHash === currentHash) {
-      console.log('✅ Build is up to date, skipping... (Gill)')
+      console.log('✅ Build is up to date, skipping... (Kit)')
       const programId = getGillDeclaredProgramId(config)
       return { success: true, programId: programId ? address(programId) : undefined }
     }
 
-    console.log('🔨 Building program with Gill...')
+    console.log('🔨 Building program with Kit...')
     execSync('anchor build', {
       stdio: verbose ? 'inherit' : 'pipe',
       cwd: workingDir,
@@ -116,7 +111,7 @@ export async function buildGillProgramIfNeeded(
     buildState.lastBuildHash = currentHash
     const programId = getGillDeclaredProgramId(config)
 
-    console.log('✅ Build completed successfully! (Gill)')
+    console.log('✅ Build completed successfully! (Kit)')
     return { success: true, programId: programId ? address(programId) : undefined }
   } catch (error) {
     console.error('❌ Build failed:', error)
@@ -134,6 +129,10 @@ export async function deployGillProgram(
   const { workingDir = '.', verbose = false } = config
 
   try {
+    if (programKeypairPath) {
+      fs.mkdirSync(`${workingDir}/target/deploy`, { recursive: true })
+      fs.copyFileSync(programKeypairPath, `${workingDir}/target/deploy/solana_distributor-keypair.json`)
+    }
     const buildResult = await buildGillProgramIfNeeded(false, config)
     if (!buildResult.success) {
       return {
@@ -143,24 +142,21 @@ export async function deployGillProgram(
       }
     }
 
-    if (programKeypairPath) {
-      console.log('📋 Setting up program keypair... (Gill)')
-      execSync(`mkdir -p ${workingDir}/target/deploy`)
-      execSync(`cp ${programKeypairPath} ${workingDir}/target/deploy/solana_distributor-keypair.json`)
-      console.log('✅ Program keypair configured (Gill)')
-    }
-
-    console.log('📡 Deploying program with Gill...')
-    const deployOutput = execSync('anchor deploy', {
-      stdio: verbose ? 'inherit' : 'pipe',
-      cwd: workingDir,
-      encoding: 'utf8',
-    })
+    console.log('📡 Deploying program with Kit...')
+    const deployOutput = execFileSync(
+      'anchor',
+      ['deploy', ...(config.rpcUrl ? ['--provider.cluster', config.rpcUrl] : [])],
+      {
+        stdio: verbose ? 'inherit' : 'pipe',
+        cwd: workingDir,
+        encoding: 'utf8',
+      },
+    )
 
     const programIdMatch = deployOutput.match(/Program Id: (\w+)/)
     const programIdStr = programIdMatch ? programIdMatch[1] : getGillDeployedProgramId(config)
 
-    console.log('✅ Program deployed successfully! (Gill)')
+    console.log('✅ Program deployed successfully! (Kit)')
 
     buildState.lastDeployHash = getGillSourceHash(config)
 
@@ -192,7 +188,7 @@ export async function ensureGillProgramIdConsistency(
     : undefined
 
   if (consistency.consistent && !targetProgramIdStr) {
-    console.log('✅ Program ID consistency verified! (Gill)')
+    console.log('✅ Program ID consistency verified! (Kit)')
     return true
   }
 
@@ -203,11 +199,11 @@ export async function ensureGillProgramIdConsistency(
   }
 
   if (consistency.consistent && targetProgramIdStr && consistency.declaredId === targetProgramIdStr) {
-    console.log('✅ Program ID already matches target! (Gill)')
+    console.log('✅ Program ID already matches target! (Kit)')
     return true
   }
 
-  console.log('🔧 Updating program ID references... (Gill)')
+  console.log('🔧 Updating program ID references... (Kit)')
 
   try {
     const libPath = `${workingDir}/programs/solana-distributor/src/lib.rs`
@@ -221,17 +217,14 @@ export async function ensureGillProgramIdConsistency(
   }
 
   try {
-    const anchorPath = `${workingDir}/Anchor.toml`
-    let anchorContent = fs.readFileSync(anchorPath, 'utf8')
-    anchorContent = anchorContent.replace(/solana_distributor = ".*"/, `solana_distributor = "${newProgramId}"`)
-    fs.writeFileSync(anchorPath, anchorContent)
+    updateGillAnchorProgramId(newProgramId, { ...config, workingDir })
     console.log('   ✅ Updated Anchor.toml')
   } catch (error) {
     console.error('   ❌ Failed to update Anchor.toml:', error)
     return false
   }
 
-  console.log('🔄 Rebuilding with updated program ID... (Gill)')
+  console.log('🔄 Rebuilding with updated program ID... (Kit)')
   const buildResult = await buildGillProgramIfNeeded(true, config)
 
   if (!buildResult.success) {
@@ -239,7 +232,7 @@ export async function ensureGillProgramIdConsistency(
     return false
   }
 
-  console.log('✅ Program ID consistency ensured! (Gill)')
+  console.log('✅ Program ID consistency ensured! (Kit)')
   return true
 }
 
@@ -247,14 +240,14 @@ export async function cleanGillBuildArtifacts(config: GillBuildConfig = {}): Pro
   const { workingDir = '.', verbose = false } = config
 
   try {
-    console.log('🧹 Cleaning build artifacts... (Gill)')
+    console.log('🧹 Cleaning build artifacts... (Kit)')
     execSync('anchor clean', {
       stdio: verbose ? 'inherit' : 'pipe',
       cwd: workingDir,
     })
     buildState.lastBuildHash = null
     buildState.lastDeployHash = null
-    console.log('✅ Clean completed! (Gill)')
+    console.log('✅ Clean completed! (Kit)')
   } catch (error) {
     console.error('❌ Clean failed:', error)
     throw error
