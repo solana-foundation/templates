@@ -839,22 +839,6 @@
         "usecase": "Payments"
       },
       {
-        "description": "Next.js Solana starter with x402 payment protocol integration",
-        "id": "gh:solana-foundation/templates/community/x402-template",
-        "image": "community/x402-template/og-image.png",
-        "keywords": [
-          "solana",
-          "nextjs",
-          "x402",
-          "template",
-          "starter"
-        ],
-        "name": "x402-template",
-        "path": "community/x402-template",
-        "displayName": "x402 Next.js",
-        "usecase": "Payments"
-      },
-      {
         "description": "ZK-Compression based airdrop app built with Next.js, Tailwind, and @solana/react-hooks",
         "id": "gh:solana-foundation/templates/community/zk-compression-airdrop",
         "image": "community/zk-compression-airdrop/og-image.png",

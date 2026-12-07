@@ -366,14 +366,6 @@ Templates maintained by the Solana community
 
 `solana` `x402` `rust` `payments` `api` `axum` `actix` `rocket`
 
-### [x402-template](community/x402-template)
-
-`gh:solana-foundation/templates/community/x402-template`
-
-> Next.js Solana starter with x402 payment protocol integration
-
-`solana` `nextjs` `x402` `template` `starter`
-
 ### [zk-compression-airdrop](community/zk-compression-airdrop)
 
 `gh:solana-foundation/templates/community/zk-compression-airdrop`
