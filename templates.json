@@ -570,25 +570,6 @@
         "usecase": "Mobile"
       },
       {
-        "description": "Next.js template with LazorKit passkey wallet integration for Solana",
-        "id": "gh:solana-foundation/templates/community/lazorkit-starter-next",
-        "image": "community/lazorkit-starter-next/og-image.png",
-        "keywords": [
-          "solana",
-          "lazorkit",
-          "passkey",
-          "smart-wallet",
-          "nextjs",
-          "react",
-          "typescript",
-          "tailwind"
-        ],
-        "name": "lazorkit-starter-next",
-        "path": "community/lazorkit-starter-next",
-        "displayName": "LazorKit Starter (Next.js)",
-        "usecase": "Starter"
-      },
-      {
         "description": "React + Vite template with LazorKit passkey wallet integration for Solana",
         "id": "gh:solana-foundation/templates/community/lazorkit-starter-vite",
         "image": "community/lazorkit-starter-vite/og-image.png",
