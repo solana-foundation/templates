@@ -70,7 +70,7 @@ Kit Templates (using @solana/kit)
 
 `gh:solana-foundation/templates/kit/react-vite-anchor`
 
-> React + Vite, Tailwind, @solana/react-hooks, Anchor vault program
+> React + Vite, Tailwind, Kit 8 wallet integration, Anchor vault program
 
 `anchor` `kit` `react` `solana-kit` `tailwind` `typescript` `vite`
 
@@ -242,7 +242,7 @@ Templates maintained by the Solana community
 
 `gh:solana-foundation/templates/community/kit-node-solanax402`
 
-> x402 protocol implementation for Solana with Facilitator and Server apps using TypeScript and @solana/kit
+> Sponsored V1 SOL payments with Kit 8, Express and a separate facilitator
 
 `solana` `x402` `payment` `protocol` `blockchain` `typescript`
 
@@ -276,7 +276,7 @@ Templates maintained by the Solana community
 
 > A modern, script-driven Solana airdrop template that distributes SOL to many recipients efficiently using a Merkle tree
 
-`nextjs` `react` `tailwind` `typescript` `framework-kit`
+`nextjs` `react` `tailwind` `typescript` `solana-kit`
 
 ### [moneygram-onramp](community/moneygram-onramp)
 
