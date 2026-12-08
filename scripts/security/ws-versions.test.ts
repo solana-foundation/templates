@@ -33,11 +33,11 @@ function assertPatched(version: string) {
 }
 
 test('WebSocket security overrides preserve the supported major versions', () => {
-  assert.equal(workspace.overrides['ws@>=8.0.0 <8.23.0'], '8.23.0')
-  assert.deepEqual(
-    Object.keys(workspace.overrides).filter((key) => key.startsWith('ws@')),
-    ['ws@>=8.0.0 <8.23.0'],
-  )
+  assert.deepEqual(Object.fromEntries(Object.entries(workspace.overrides).filter(([key]) => key.startsWith('ws@'))), {
+    'ws@>=6.0.0 <6.2.7': '6.2.7',
+    'ws@>=7.0.0 <7.5.14': '7.5.14',
+    'ws@>=8.0.0 <8.23.0': '8.23.0',
+  })
   assert.deepEqual(lock.overrides, workspace.overrides)
 })
 

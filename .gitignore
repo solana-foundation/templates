@@ -3,11 +3,12 @@ node_modules
 .DS_Store
 .pnpm-store/
 
-# We only want a top-level `pnpm-lock.yaml` file.
+# Keep standalone locks for the dependency-sensitive Expo starters.
 community/**/bun.lock
 community/**/package-lock.json
 community/**/pnpm-lock.yaml
 !community/lazorkit-starter-expo/pnpm-lock.yaml
+!community/phantom-embedded-react-native/pnpm-lock.yaml
 community/**/yarn.lock
 kit/**/bun.lock
 kit/**/package-lock.json
