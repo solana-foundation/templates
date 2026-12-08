@@ -29,7 +29,8 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test tests/mint-decimals.test.cjs"
   },
   "dependencies": {
     "@bonfida/spl-name-service": "^3.0.16",
@@ -44,7 +45,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.546.0",
     "mcp-handler": "^2.3.0",
-    "next": "16.4.3",
+    "next": "16.4.5",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "tailwind-merge": "^3.3.1",
