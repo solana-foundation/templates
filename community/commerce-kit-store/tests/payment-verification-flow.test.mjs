@@ -85,6 +85,7 @@ afterEach(async () => {
   cleanup()
   vi.useRealTimers()
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
 })
 
 test('confirms a valid receipt once and stops polling', async () => {
@@ -98,6 +99,65 @@ test('confirms a valid receipt once and stops polling', async () => {
     maxSupportedTransactionVersion: 1,
   })
   await tick(10_000)
+  assert.equal(lookup.mock.calls.length, 1)
+})
+
+test.each([
+  ['found', false],
+  ['found', true],
+  ['verified', false],
+  ['verified', true],
+])('a failing %s callback (async=%s) cannot undo confirmation or retry callbacks', async (name, asynchronous) => {
+  const failure = new Error('Application callback failed')
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const callback = name === 'found' ? found : verified
+  callback.mockImplementation(() => {
+    if (asynchronous) return Promise.reject(failure)
+    throw failure
+  })
+  await open()
+  assert.equal(latest.status, 'confirmed')
+  assert.equal(latest.signature, paid)
+  assert.equal(latest.verificationResult.verified, true)
+  assert.equal(latest.error, null)
+  assert.equal(found.mock.calls.length, 1)
+  assert.equal(verified.mock.calls.length, 1)
+  assert.deepEqual(report.mock.calls, [['Payment confirmation callback failed', failure]])
+  await tick(60_000)
+  assert.equal(latest.status, 'confirmed')
+  assert.equal(lookup.mock.calls.length, 1)
+  assert.equal(fetchTransaction.mock.calls.length, 1)
+  assert.equal(found.mock.calls.length, 1)
+  assert.equal(verified.mock.calls.length, 1)
+})
+
+test('both failing success callbacks run once without restarting verification', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  found.mockImplementation(() => {
+    throw new Error('Found callback failed')
+  })
+  verified.mockRejectedValue(new Error('Verified callback failed'))
+  await open()
+  await tick(60_000)
+  assert.equal(latest.status, 'confirmed')
+  assert.equal(latest.error, null)
+  assert.equal(found.mock.calls.length, 1)
+  assert.equal(verified.mock.calls.length, 1)
+  assert.equal(lookup.mock.calls.length, 1)
+})
+
+test('closing checkout while the found callback is pending prevents a stale verified callback', async () => {
+  const pending = deferred()
+  found.mockImplementation(() => pending.promise)
+  await open()
+  assert.equal(latest.status, 'confirmed')
+  assert.equal(found.mock.calls.length, 1)
+  assert.equal(verified.mock.calls.length, 0)
+  React.act(() => latest.closeCheckout())
+  await React.act(async () => pending.resolve())
+  await tick(60_000)
+  assert.equal(latest.status, 'idle')
+  assert.equal(verified.mock.calls.length, 0)
   assert.equal(lookup.mock.calls.length, 1)
 })
 test('checks an older valid payment after the newest candidate fails receipt validation', async () => {

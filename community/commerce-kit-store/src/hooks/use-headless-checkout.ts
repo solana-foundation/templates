@@ -290,9 +290,7 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
             setSignature(candidate.signature)
             setVerificationResult(verified)
             setStatus('confirmed')
-            callbacksRef.current.onPaymentFound?.(candidate.signature)
-            callbacksRef.current.onPaymentVerified?.(verified)
-            return
+            return { signature: candidate.signature, verified }
           }
           const lastSignature = results[results.length - 1].signature
           if (results.length === 10 && lastSignature !== before) {
@@ -318,7 +316,22 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
       }
     }
 
-    poll()
+    void poll().then(async (payment) => {
+      if (!payment || !isCurrent()) return
+      const callbacks = callbacksRef.current
+      // Callback failures must not retry a payment that is already confirmed.
+      for (const notify of [
+        () => callbacks.onPaymentFound?.(payment.signature),
+        () => callbacks.onPaymentVerified?.(payment.verified),
+      ]) {
+        if (!isCurrent()) return
+        try {
+          await notify()
+        } catch (err) {
+          console.error('Payment confirmation callback failed', err)
+        }
+      }
+    })
     return () => {
       cancelled = true
     }
