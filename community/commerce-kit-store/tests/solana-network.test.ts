@@ -8,8 +8,8 @@ describe('wallet network configuration', () => {
   it('recognizes the public mainnet endpoint', () => {
     expect(resolveWalletChain('https://api.mainnet-beta.solana.com')).toBe('solana:mainnet')
   })
-  it('requires explicit cluster selection for custom endpoints', () => {
-    expect(() => resolveWalletChain('https://rpc.example.com')).toThrow('explicitly')
+  it('keeps custom endpoints working without requiring a new setting', () => {
+    expect(resolveWalletChain('https://rpc.example.com')).toBe('solana:mainnet')
     expect(resolveWalletChain('https://rpc.example.com', 'devnet')).toBe('solana:devnet')
   })
   it('rejects invalid clusters and known RPC mismatches', () => {

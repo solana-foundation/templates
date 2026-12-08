@@ -39,8 +39,8 @@ NEXT_PUBLIC_MERCHANT_WALLET=<your-solana-wallet-address>
 # RPC endpoint (mainnet or devnet)
 NEXT_PUBLIC_RPC_URL=https://api.mainnet-beta.solana.com
 
-# Keep this aligned with the RPC endpoint and USDC mint
-NEXT_PUBLIC_SOLANA_CLUSTER=mainnet
+# Optional: wallet network for custom RPC endpoints (defaults to mainnet)
+# NEXT_PUBLIC_SOLANA_CLUSTER=mainnet
 
 # Optional: WebSocket endpoint when your RPC provider uses a separate URL
 # NEXT_PUBLIC_RPC_WS_URL=wss://api.mainnet-beta.solana.com
@@ -61,15 +61,15 @@ Open [http://localhost:3000](http://localhost:3000)
 
 For local payment tests, use `NEXT_PUBLIC_SOLANA_CLUSTER=devnet`, the devnet RPC endpoint and devnet USDC mint together. Do not use real funds for testing.
 
-The public Solana RPC endpoints can determine the wallet network when the cluster is omitted. Custom RPC endpoints require an explicit `NEXT_PUBLIC_SOLANA_CLUSTER`; conflicting public RPC and cluster settings are rejected.
+The public Solana RPC endpoints determine the wallet network when the cluster is omitted. Custom RPC endpoints continue to default to mainnet; set `NEXT_PUBLIC_SOLANA_CLUSTER=devnet` for a custom devnet endpoint. Conflicting public RPC and cluster settings are rejected.
 
 ### Transaction Versions
 
-The store accepts legacy, V0 and V1 payment transactions. A Solana Pay transfer QR does not choose the transaction version: the scanning wallet constructs and signs the payment. The store requests transaction details with V1 support enabled and verifies the actual USDC increase received by the merchant, the mint, the checkout reference and transaction success before confirming an order.
+The store uses Commerce Kit's `verifyPayment` for payment verification. Its RPC request is adapted to read V1 transactions as well as legacy and V0 transactions. A Solana Pay transfer QR does not choose the transaction version: the scanning wallet constructs and signs the payment.
 
 The checkout's **Pay with connected wallet** action builds and sends V1 transactions. It requires a wallet advertising V1 support, checks USDC and SOL balances, and creates the merchant's associated token account if necessary. Connecting a wallet alone never sends a payment. QR checkout remains an alternative whose transaction version is selected by the scanning wallet.
 
-If sending returns an uncertain result, do not pay again. Keep the checkout open while its reference is checked on-chain. Confirmation is based on the merchant's actual received tokens, not merely the wallet returning success. This starter does not provide persistent order recovery after a page reload; production stores should persist order references and reconcile payments server-side.
+If sending returns an uncertain result, do not pay again. Keep the checkout open while its reference is checked on-chain. The wallet returning success does not itself confirm the order. This starter does not provide persistent order recovery after a page reload; production stores should persist order references and reconcile payments server-side.
 
 Closing is disabled while a connected-wallet payment is being sent or awaiting verification. Temporary RPC errors retry with backoff without replacing the checkout reference.
 
@@ -106,12 +106,7 @@ const { url, qr } = await createSolanaPayRequest({
 const signatures = await rpc.getSignaturesForAddress(reference).send()
 
 // 4. Verify the payment on-chain, including V1 transactions
-const result = await verifyUsdcPayment(rpc, signature, {
-  amount: expectedMinorUnits,
-  recipient,
-  mint,
-  reference,
-})
+const result = await verifyPayment(getCommerceVerificationRpc(rpc), signature, expectedMinorUnits, recipient, mint)
 ```
 
 ### Dependencies
@@ -125,7 +120,7 @@ const result = await verifyUsdcPayment(rpc, signature, {
 | `@solana/react`             | React client provider and hooks         |
 | `@solana-program/token`     | Checked token transfer and ATA creation |
 
-Payment verification lives in `src/lib/verify-payment.ts`. It checks received token-balance deltas rather than the merchant's existing token balance.
+Payment verification remains in `@solana-commerce/headless`. The adapter in `src/lib/commerce-rpc.ts` only raises the supported transaction-version limit to V1.
 
 ## Validation
 

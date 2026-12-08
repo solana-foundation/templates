@@ -3,9 +3,15 @@
 import { useCallback, useState, useEffect, useRef } from 'react'
 import { useClient } from '@solana/react'
 import type { AppClient } from '@/lib/solana-client'
-import { usdcMinorUnits, verifyUsdcPayment } from '@/lib/verify-payment'
+import { usdcMinorUnits } from '@/lib/usdc-amount'
+import { getCommerceVerificationRpc } from '@/lib/commerce-rpc'
 import { address, getAddressFromPublicKey, generateKeyPair } from '@solana/kit'
-import { createBuyNowRequest, createCartRequest, createSolanaPayRequest } from '@solana-commerce/headless'
+import {
+  createBuyNowRequest,
+  createCartRequest,
+  createSolanaPayRequest,
+  verifyPayment,
+} from '@solana-commerce/headless'
 import type { CartItem } from '@/store/types/cart'
 
 export const USDC_MINT_MAINNET = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -253,14 +259,18 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
           for (const candidate of results) {
             if (candidate.err) continue
             setStatus('verifying')
-            const result = await verifyUsdcPayment(client.rpc, candidate.signature, {
-              amount: usdcMinorUnits(paymentRequest.amount),
-              recipient: paymentRequest.recipient,
-              mint: paymentRequest.splToken!,
-              reference,
-            })
+            const result = await verifyPayment(
+              getCommerceVerificationRpc(client.rpc),
+              candidate.signature,
+              Number(usdcMinorUnits(paymentRequest.amount)),
+              paymentRequest.recipient,
+              paymentRequest.splToken,
+            )
             if (cancelled) return
-            if (!result.verified) continue
+            if (!result.verified) {
+              if (result.error && result.error !== 'Transaction not found') throw new Error(result.error)
+              continue
+            }
             const verified = { ...result, signature: candidate.signature }
             setSignature(candidate.signature)
             setVerificationResult(verified)

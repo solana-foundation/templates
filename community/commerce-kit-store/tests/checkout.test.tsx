@@ -19,10 +19,7 @@ vi.mock('@solana-commerce/headless', () => ({
   createBuyNowRequest: () => ({}),
   createCartRequest: () => ({}),
   createSolanaPayRequest: mocks.generate,
-}))
-vi.mock('../src/lib/verify-payment', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/lib/verify-payment')>()),
-  verifyUsdcPayment: mocks.verify,
+  verifyPayment: mocks.verify,
 }))
 const client = { rpc: { getSignaturesForAddress: () => ({ send: mocks.signatures }) } }
 import { useHeadlessCheckout } from '../src/hooks/use-headless-checkout'
@@ -182,6 +179,34 @@ test('keeps the checkout visible through RPC trouble and confirms after retrying
   expect(screen.getByText('Payment Confirmed!')).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
   expect(mocks.generate).toHaveBeenCalledTimes(1)
+  expect(onPaymentVerified).toHaveBeenCalledTimes(1)
+})
+
+test('keeps backoff and the same reference when the SDK returns a transaction lookup error', async () => {
+  vi.useFakeTimers()
+  mocks.signatures.mockResolvedValue([{ signature: 'payment', err: null }])
+  mocks.verify
+    .mockResolvedValueOnce({ verified: false, error: 'RPC unavailable' })
+    .mockResolvedValue({ verified: true })
+  const onPaymentVerified = vi.fn()
+  const { result } = renderHook(() => useHeadlessCheckout({ onPaymentVerified }))
+  await act(async () => {
+    await result.current.openCheckout(1)
+  })
+  expect(result.current.status).toBe('unavailable')
+  expect(result.current.error?.message).toBe('RPC unavailable')
+  expect(onPaymentVerified).not.toHaveBeenCalled()
+  const reference = result.current.paymentRequest?.reference
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3999)
+  })
+  expect(mocks.verify).toHaveBeenCalledTimes(1)
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1)
+  })
+  expect(result.current.status).toBe('confirmed')
+  expect(result.current.paymentRequest?.reference).toBe(reference)
+  expect(result.current.error).toBeNull()
   expect(onPaymentVerified).toHaveBeenCalledTimes(1)
 })
 

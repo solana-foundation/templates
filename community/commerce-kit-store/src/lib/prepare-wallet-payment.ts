@@ -8,7 +8,7 @@ import {
 import type { AppClient } from './solana-client'
 import type { HeadlessPaymentRequest } from '@/hooks/use-headless-checkout'
 import { USDC_MINT } from '@/hooks/use-headless-checkout'
-import { usdcMinorUnits } from './verify-payment'
+import { usdcMinorUnits } from './usdc-amount'
 
 export async function prepareWalletPayment(client: AppClient, request: HeadlessPaymentRequest) {
   const connected = client.wallet.getState().connected
