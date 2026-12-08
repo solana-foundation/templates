@@ -1,0 +1,16 @@
+{
+  "short_name": "TUWA Starter",
+  "name": "TUWA Starter (Next.js)",
+  "description": "Wallet connect, wallet sign-in and transactions tracked to finalized, built on TUWA",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
