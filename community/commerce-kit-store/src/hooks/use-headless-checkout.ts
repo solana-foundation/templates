@@ -4,14 +4,9 @@ import { useCallback, useState, useEffect, useRef } from 'react'
 import { useClient } from '@solana/react'
 import type { AppClient } from '@/lib/solana-client'
 import { usdcMinorUnits } from '@/lib/usdc-amount'
-import { getCommerceVerificationRpc } from '@/lib/commerce-rpc'
-import { address, getAddressFromPublicKey, generateKeyPair } from '@solana/kit'
-import {
-  createBuyNowRequest,
-  createCartRequest,
-  createSolanaPayRequest,
-  verifyPayment,
-} from '@solana-commerce/headless'
+import { verifyUsdcPayment } from '@/lib/verify-payment.mjs'
+import { address, getAddressFromPublicKey, generateKeyPair, signature as transactionSignature } from '@solana/kit'
+import { createBuyNowRequest, createCartRequest, createSolanaPayRequest } from '@solana-commerce/headless'
 import type { CartItem } from '@/store/types/cart'
 
 export const USDC_MINT_MAINNET = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -234,43 +229,63 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
     if (!shouldPoll || !reference) return
 
     let cancelled = false
+    const currentGeneration = generation.current
+    const isCurrent = () => !cancelled && currentGeneration === generation.current
     let failures = 0
 
     const poll = async () => {
       const referenceAddr = address(reference)
+      let before: ReturnType<typeof transactionSignature> | undefined
+      let lookupError: Error | null = null
 
-      while (!cancelled) {
+      while (isCurrent()) {
         try {
           const results = await client.rpc
-            .getSignaturesForAddress(referenceAddr, { limit: 10, commitment: 'confirmed' })
+            .getSignaturesForAddress(referenceAddr, {
+              limit: 10,
+              commitment: 'confirmed',
+              ...(before ? { before } : {}),
+            })
             .send()
 
-          if (cancelled) return
+          if (!isCurrent()) return
           setError(null)
           if (!results?.length) {
+            before = undefined
+            if (lookupError) throw lookupError
             failures = 0
             setStatus('pending')
             await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL_MS))
             continue
           }
 
-          if (cancelled) return
+          if (!isCurrent()) return
 
           for (const candidate of results) {
             if (candidate.err) continue
             setStatus('verifying')
-            const result = await verifyPayment(
-              getCommerceVerificationRpc(client.rpc),
-              candidate.signature,
-              Number(usdcMinorUnits(paymentRequest.amount)),
-              paymentRequest.recipient,
-              paymentRequest.splToken,
+            const result = await verifyUsdcPayment(
+              () =>
+                client.rpc
+                  .getTransaction(transactionSignature(candidate.signature), {
+                    encoding: 'jsonParsed',
+                    commitment: 'confirmed',
+                    maxSupportedTransactionVersion: 1,
+                  })
+                  .send(),
+              {
+                amount: usdcMinorUnits(paymentRequest.amount),
+                recipient: paymentRequest.recipient,
+                mint: paymentRequest.splToken!,
+                reference,
+              },
             )
-            if (cancelled) return
-            if (!result.verified) {
-              if (result.error && result.error !== 'Transaction not found') throw new Error(result.error)
+            if (!isCurrent()) return
+            if (result.rpcError) {
+              lookupError = new Error(result.error || 'Unable to verify payment')
               continue
             }
+            if (!result.verified) continue
             const verified = { ...result, signature: candidate.signature }
             setSignature(candidate.signature)
             setVerificationResult(verified)
@@ -279,11 +294,20 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
             callbacksRef.current.onPaymentVerified?.(verified)
             return
           }
+          const lastSignature = results[results.length - 1].signature
+          if (results.length === 10 && lastSignature !== before) {
+            before = lastSignature
+            continue
+          }
+          before = undefined
+          if (lookupError) throw lookupError
           failures = 0
           setStatus('pending')
           await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL_MS))
         } catch (err) {
-          if (cancelled) return
+          if (!isCurrent()) return
+          before = undefined
+          lookupError = null
           setError(err instanceof Error ? err : new Error('Unable to verify payment'))
           setStatus('unavailable')
           failures++

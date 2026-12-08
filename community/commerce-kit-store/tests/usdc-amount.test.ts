@@ -9,7 +9,7 @@ describe('USDC minor units', () => {
   ])('converts %s USDC', (value, expected) => {
     expect(usdcMinorUnits(value)).toBe(expected)
   })
-  it.each([0, -1, NaN, Infinity, Number.MAX_SAFE_INTEGER])('rejects invalid amount %s', (value) => {
+  it.each([0, -1, NaN, Infinity, Number.MAX_SAFE_INTEGER, 0.0000001])('rejects invalid amount %s', (value) => {
     expect(() => usdcMinorUnits(value)).toThrow()
   })
 })

@@ -19,8 +19,8 @@ vi.mock('@solana-commerce/headless', () => ({
   createBuyNowRequest: () => ({}),
   createCartRequest: () => ({}),
   createSolanaPayRequest: mocks.generate,
-  verifyPayment: mocks.verify,
 }))
+vi.mock('../src/lib/verify-payment.mjs', () => ({ verifyUsdcPayment: mocks.verify }))
 const client = { rpc: { getSignaturesForAddress: () => ({ send: mocks.signatures }) } }
 import { useHeadlessCheckout } from '../src/hooks/use-headless-checkout'
 import { HeadlessCheckoutDialog } from '../src/components/checkout/headless-checkout-dialog'
@@ -182,11 +182,11 @@ test('keeps the checkout visible through RPC trouble and confirms after retrying
   expect(onPaymentVerified).toHaveBeenCalledTimes(1)
 })
 
-test('keeps backoff and the same reference when the SDK returns a transaction lookup error', async () => {
+test('keeps backoff and the same reference when transaction lookup fails', async () => {
   vi.useFakeTimers()
   mocks.signatures.mockResolvedValue([{ signature: 'payment', err: null }])
   mocks.verify
-    .mockResolvedValueOnce({ verified: false, error: 'RPC unavailable' })
+    .mockResolvedValueOnce({ verified: false, rpcError: true, error: 'RPC unavailable' })
     .mockResolvedValue({ verified: true })
   const onPaymentVerified = vi.fn()
   const { result } = renderHook(() => useHeadlessCheckout({ onPaymentVerified }))

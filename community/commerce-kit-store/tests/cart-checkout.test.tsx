@@ -32,8 +32,8 @@ vi.mock('@solana-commerce/headless', () => ({
   createCartRequest: () => ({}),
   createBuyNowRequest: () => ({}),
   createSolanaPayRequest: async () => ({ url: new URL('https://example.com'), qr: '<svg />' }),
-  verifyPayment: mocks.verify,
 }))
+vi.mock('../src/lib/verify-payment.mjs', () => ({ verifyUsdcPayment: mocks.verify }))
 vi.mock('../src/components/wallet-ui', () => ({ WalletUI: () => null }))
 vi.mock('../src/components/app-explorer-link', () => ({ AppExplorerLink: () => null }))
 vi.mock('next/image', () => ({ default: () => null }))
