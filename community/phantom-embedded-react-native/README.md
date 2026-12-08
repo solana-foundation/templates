@@ -43,7 +43,7 @@ The SDK receives `EXPO_PUBLIC_PHANTOM_APP_ID` in the client. Do not put private 
 
 You can use pnpm instead of npm: run `pnpm install` and use `pnpm run` for the commands below. Use one package manager per generated project; do not bypass dependency errors with `--legacy-peer-deps`.
 
-The Axios overrides in `package.json` and `pnpm-workspace.yaml` keep fresh installs on the patched 1.20.0 release while the Phantom SDK pins an older version. Keep the npm and pnpm overrides aligned until an SDK update removes the vulnerable dependency.
+The npm and pnpm overrides keep Axios, minimatch, and ws on patched releases. They also select jayson 5 for Solana RPC, which removes the older stream-json and uuid dependencies. Keep the overrides in `package.json` and `pnpm-workspace.yaml` aligned when updating the starter.
 
 ### 3. Run
 
