@@ -12,6 +12,8 @@ export const REQUEST_TIMEOUT = Number(process.env.REQUEST_TIMEOUT) || 30000; // 
 export const RETRY_ATTEMPTS = Number(process.env.RETRY_ATTEMPTS) || 3;
 export const RETRY_DELAY = Number(process.env.RETRY_DELAY) || 1000; // 1 second
 export const REQUEST_BODY_LIMIT = process.env.REQUEST_BODY_LIMIT || '10mb';
+export const RATE_LIMIT_WINDOW_MS = Number(process.env.RATE_LIMIT_WINDOW_MS) || 60000; // 1 minute
+export const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX) || 60; // requests per window per IP
 
 /**
  * Background Task Configuration

@@ -53,7 +53,7 @@ Open [http://localhost:5173](http://localhost:5173), connect your wallet, and in
 
 The included vault program is already deployed to devnet. To deploy your own:
 
-> **Note:** `npm run setup` and `npm run anchor-build` preserve the program ID shipped with this template (`F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB`). The `localnet` entry in `Anchor.toml` prevents Anchor 1.2.2 from automatically synchronizing a new ID during workspace discovery; `--ignore-keys` alone does not prevent it. Any generated program keypair is local to your machine and does not control the existing devnet program. For your own deployment, sync both localnet and devnet to your keypair and check the saved provider cluster afterward.
+> **Note:** `npm run setup` and `npm run anchor-build` preserve the program ID shipped with this template (`F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB`). The build script creates `anchor/target/deploy` before invoking Anchor, and the `localnet` entry in `Anchor.toml` prevents Anchor 1.2.2 from synchronizing a new ID during workspace discovery; `--ignore-keys` alone does not prevent it. Any generated program keypair is local to your machine and does not control the existing devnet program. For your own deployment, sync both localnet and devnet to your keypair and check the saved provider cluster afterward.
 
 ### Prerequisites
 
