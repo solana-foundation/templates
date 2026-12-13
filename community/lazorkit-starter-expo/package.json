@@ -77,6 +77,6 @@
       "expo-web-browser": "$expo-web-browser"
     },
     "jayson@<5.0.0": "5.0.0",
-    "minimatch@>=10.0.0 <11.0.8": "11.0.9"
+    "minimatch@>=10.0.0 <11.0.10": "11.0.10"
   }
 }
