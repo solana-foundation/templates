@@ -16,6 +16,15 @@ npm run dev
 
 Use an up-to-date Node.js 22 or 24 release. The client connects to devnet by default.
 
+With pnpm 12.7 or newer, explicitly approve esbuild's installation script:
+
+```shell
+pnpm install --allow-build=esbuild
+pnpm run dev
+```
+
+pnpm records this approval in the generated project's local configuration.
+
 ## Client Configuration
 
 `src/solana-client.ts` creates the shared client. `src/providers.tsx` exposes it
