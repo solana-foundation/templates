@@ -36,7 +36,6 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@solana-commerce/headless": "^0.1.1",
     "@solana-commerce/kit": "^0.1.1",
-    "@solana-mobile/wallet-standard-mobile": "^0.4.1",
     "@solana/kit": "^8.6.0",
     "@solana/kit-plugin-rpc": "^0.19.0",
     "@solana/kit-plugin-wallet": "^0.20.0",
