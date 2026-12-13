@@ -23,10 +23,10 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "anchor-build": "cd anchor && anchor build --ignore-keys",
-    "anchor-test": "cd anchor && anchor build --ignore-keys && cargo test",
+    "anchor-build": "node -e \"require('node:fs').mkdirSync('anchor/target/deploy', { recursive: true })\" && cd anchor && anchor build --ignore-keys --arch v3",
+    "anchor-test": "npm run anchor-build && cd anchor && cargo test --locked",
     "build": "next build",
-    "ci": "npm run build && npm run lint && npm run format:check",
+    "ci": "npm run anchor-test && npm run codama:js && npm run build && npm run lint && npm run format:check",
     "codama:js": "codama run js",
     "dev": "next dev",
     "format": "prettier --write .",
