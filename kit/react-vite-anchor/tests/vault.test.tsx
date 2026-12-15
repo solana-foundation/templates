@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -13,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   balance: 0n,
   failBalance: false,
   supportsV1: true,
+  payer: undefined as { address: string } | undefined,
+  connectedSigner: undefined as { address: string } | undefined,
   send: vi.fn(),
   rent: vi.fn(),
   reads: vi.fn(),
@@ -20,15 +23,20 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@solana/react", async (importOriginal) => {
   const original = await importOriginal<typeof import("@solana/react")>();
-  const payer = { address: "11111111111111111111111111111112" };
   const client = {
-    payer,
+    get payer() {
+      return mocks.payer;
+    },
     wallet: {
       getState: () => ({
-        connected: {
-          signer: payer,
-          supportedTransactionVersions: new Set(mocks.supportsV1 ? [1] : [0]),
-        },
+        connected: mocks.connectedSigner
+          ? {
+              signer: mocks.connectedSigner,
+              supportedTransactionVersions: new Set(
+                mocks.supportsV1 ? [1] : [0]
+              ),
+            }
+          : undefined,
       }),
     },
     rpc: {
@@ -43,7 +51,7 @@ vi.mock("@solana/react", async (importOriginal) => {
   return {
     ...original,
     useClient: () => client,
-    usePayer: () => payer,
+    usePayer: () => mocks.payer,
     useSendTransaction: () => ({ dispatchAsync: mocks.send, isRunning: false }),
   };
 });
@@ -67,10 +75,52 @@ beforeEach(() => {
   mocks.balance = 0n;
   mocks.failBalance = false;
   mocks.supportsV1 = true;
+  mocks.payer = { address: "11111111111111111111111111111112" };
+  mocks.connectedSigner = mocks.payer;
   mocks.rent.mockResolvedValue(890880n);
   mocks.send.mockResolvedValue({ context: { signature: "test-signature" } });
 });
 afterEach(cleanup);
+
+test.each(["switching accounts", "disconnecting"] as const)(
+  "%s during deposit preparation prevents signing",
+  async (change) => {
+    let finishRent!: (value: bigint) => void;
+    mocks.rent.mockReturnValueOnce(
+      new Promise<bigint>((resolve) => {
+        finishRent = resolve;
+      })
+    );
+    const view = render(<VaultCard />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount in SOL" }), {
+      target: { value: "1" },
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Deposit" }).hasAttribute("disabled")
+      ).toBe(false)
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Deposit" }));
+    await waitFor(() => expect(mocks.rent).toHaveBeenCalledTimes(1));
+    expect(mocks.rent).not.toHaveResolved();
+    const nextPayer =
+      change === "switching accounts"
+        ? { address: "11111111111111111111111111111114" }
+        : undefined;
+    mocks.payer = nextPayer;
+    mocks.connectedSigner = nextPayer;
+    view.rerender(<VaultCard />);
+    await act(async () => {
+      finishRent(890880n);
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryAllByRole("button", { name: "Confirming..." })
+      ).toHaveLength(0)
+    );
+    expect(mocks.send).not.toHaveBeenCalled();
+  }
+);
 
 test.each([0n, 1000000000n])(
   "V0-only wallets cannot send from a vault with %s lamports",

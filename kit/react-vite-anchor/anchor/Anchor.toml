@@ -1,10 +1,14 @@
 [toolchain]
+anchor_version = "1.2.2"
 
 [features]
 resolution = true
 skip-lint = false
 
 [programs.devnet]
+vault = "F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB"
+
+[programs.localnet]
 vault = "F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB"
 
 [provider]
