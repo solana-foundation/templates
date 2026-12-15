@@ -103,7 +103,7 @@ export async function buildGillProgramIfNeeded(
     }
 
     console.log('🔨 Building program with Kit...')
-    execSync('anchor build', {
+    execSync('anchor build --arch v3', {
       stdio: verbose ? 'inherit' : 'pipe',
       cwd: workingDir,
     })
@@ -186,6 +186,15 @@ export async function ensureGillProgramIdConsistency(
       ? targetProgramId
       : targetProgramId
     : undefined
+
+  if (consistency.consistent && (!targetProgramIdStr || consistency.declaredId === targetProgramIdStr)) {
+    try {
+      updateGillAnchorProgramId(consistency.declaredId!, { ...config, workingDir })
+    } catch (error) {
+      console.error('Failed to synchronize the local build program ID:', error)
+      return false
+    }
+  }
 
   if (consistency.consistent && !targetProgramIdStr) {
     console.log('✅ Program ID consistency verified! (Kit)')
