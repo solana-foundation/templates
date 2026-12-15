@@ -302,30 +302,6 @@ Templates maintained by the Solana community
 
 `solana` `pay.sh` `x402` `mpp` `payments` `pingora` `high-throughput` `ed25519`
 
-### [phantom-embedded-js](community/phantom-embedded-js)
-
-`gh:solana-foundation/templates/community/phantom-embedded-js`
-
-> Vite + vanilla JavaScript template for integrating Phantom's embedded user wallets on Solana
-
-`solana` `phantom` `wallet` `embedded-wallet` `javascript` `typescript` `vite` `oauth` `social-login`
-
-### [phantom-embedded-react](community/phantom-embedded-react)
-
-`gh:solana-foundation/templates/community/phantom-embedded-react`
-
-> Next.js template with Phantom Embedded Wallet SDK for seamless Web3 authentication
-
-`solana` `phantom` `embedded-wallet` `nextjs` `react` `typescript` `tailwind` `web3` `authentication`
-
-### [phantom-embedded-react-native-starter](community/phantom-embedded-react-native)
-
-`gh:solana-foundation/templates/community/phantom-embedded-react-native`
-
-> Expo starter for Phantom's embedded wallet on Solana. Google or Apple OAuth, no extension needed.
-
-`solana` `phantom` `wallet` `embedded-wallet` `react-native` `expo` `mobile` `typescript` `oauth` `authentication`
-
 ### [solana-blinks-axum](community/solana-blinks-axum)
 
 `gh:solana-foundation/templates/community/solana-blinks-axum`
