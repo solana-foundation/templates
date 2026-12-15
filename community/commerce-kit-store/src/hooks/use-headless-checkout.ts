@@ -1,19 +1,17 @@
 'use client'
 
 import { useCallback, useState, useEffect, useRef } from 'react'
-import { useSolanaClient } from '@solana/react-hooks'
-import { address, getAddressFromPublicKey, generateKeyPair } from '@solana/kit'
-import {
-  createBuyNowRequest,
-  createCartRequest,
-  createSolanaPayRequest,
-  verifyPayment,
-} from '@solana-commerce/headless'
+import { useClient } from '@solana/react'
+import type { AppClient } from '@/lib/solana-client'
+import { usdcMinorUnits } from '@/lib/usdc-amount'
+import { verifyUsdcPayment } from '@/lib/verify-payment.mjs'
+import { address, getAddressFromPublicKey, generateKeyPair, signature as transactionSignature } from '@solana/kit'
+import { createBuyNowRequest, createCartRequest, createSolanaPayRequest } from '@solana-commerce/headless'
 import type { CartItem } from '@/store/types/cart'
 
 export const USDC_MINT_MAINNET = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 export const USDC_MINT_DEVNET = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'
-const USDC_MINT = process.env.NEXT_PUBLIC_USDC_MINT || USDC_MINT_MAINNET
+export const USDC_MINT = process.env.NEXT_PUBLIC_USDC_MINT || USDC_MINT_MAINNET
 
 function getMerchantWallet(): string {
   const wallet = process.env.NEXT_PUBLIC_MERCHANT_WALLET
@@ -31,11 +29,17 @@ function getMerchantWallet(): string {
  * but USDC only has 6 decimals. The library internally divides by 10^9 when encoding the URL,
  * so we multiply by 10^9 here to get the correct final amount.
  */
-const SOLANA_PAY_AMOUNT_MULTIPLIER = 1_000_000_000
-const USDC_MINOR_UNITS = 1_000_000
 const POLLING_INTERVAL_MS = 2000
 
-export type HeadlessPaymentStatus = 'idle' | 'generating' | 'pending' | 'verifying' | 'confirmed' | 'failed'
+export type HeadlessPaymentStatus =
+  | 'idle'
+  | 'generating'
+  | 'pending'
+  | 'verifying'
+  // An unavailable RPC does not establish whether the payment succeeded or failed.
+  | 'unavailable'
+  | 'confirmed'
+  | 'failed'
 
 export interface HeadlessPaymentRequest {
   url: URL
@@ -93,7 +97,7 @@ async function createPaymentRequest(
   const { url, qr } = await createSolanaPayRequest(
     {
       recipient: address(merchantWallet),
-      amount: BigInt(Math.round(totalAmount * SOLANA_PAY_AMOUNT_MULTIPLIER)),
+      amount: usdcMinorUnits(totalAmount) * 1_000n,
       splToken: address(USDC_MINT),
       reference: address(reference),
       label: commerceRequest.label,
@@ -158,7 +162,7 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
     onPaymentVerified,
   } = options
 
-  const client = useSolanaClient()
+  const client = useClient<AppClient>()
 
   const [isOpen, setIsOpen] = useState(false)
   const [amount, setAmount] = useState(0)
@@ -173,14 +177,25 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
   } | null>(null)
 
   const callbacksRef = useRef({ onPaymentFound, onPaymentVerified })
+  const generation = useRef(0)
+  useEffect(
+    () => () => {
+      generation.current++
+    },
+    [],
+  )
   useEffect(() => {
     callbacksRef.current = { onPaymentFound, onPaymentVerified }
   }, [onPaymentFound, onPaymentVerified])
 
   const createPaymentForProducts = useCallback(
     async (products: Product[], totalAmount: number, paymentMemo?: string) => {
+      const currentGeneration = ++generation.current
       setStatus('generating')
       setError(null)
+      setPaymentRequest(null)
+      setSignature(null)
+      setVerificationResult(null)
 
       try {
         const reference = await generatePaymentReference()
@@ -191,11 +206,13 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
           qrSize,
         })
 
+        if (currentGeneration !== generation.current) return
         setPaymentRequest(request)
         setAmount(totalAmount)
         setStatus('pending')
         return request
       } catch (err) {
+        if (currentGeneration !== generation.current) return
         const paymentError = err instanceof Error ? err : new Error('Failed to create payment')
         setError(paymentError)
         setStatus('failed')
@@ -207,62 +224,118 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
 
   useEffect(() => {
     const reference = paymentRequest?.reference
-    const shouldPoll = isOpen && paymentRequest && client && status === 'pending' && !signature
+    const shouldPoll = isOpen && paymentRequest
 
     if (!shouldPoll || !reference) return
 
     let cancelled = false
+    const currentGeneration = generation.current
+    const isCurrent = () => !cancelled && currentGeneration === generation.current
+    let failures = 0
 
     const poll = async () => {
       const referenceAddr = address(reference)
+      let before: ReturnType<typeof transactionSignature> | undefined
+      let lookupError: Error | null = null
 
-      while (!cancelled) {
+      while (isCurrent()) {
         try {
-          const results = await client.runtime.rpc.getSignaturesForAddress(referenceAddr, { limit: 1 }).send()
+          const results = await client.rpc
+            .getSignaturesForAddress(referenceAddr, {
+              limit: 10,
+              commitment: 'confirmed',
+              ...(before ? { before } : {}),
+            })
+            .send()
 
+          if (!isCurrent()) return
+          setError(null)
           if (!results?.length) {
+            before = undefined
+            if (lookupError) throw lookupError
+            failures = 0
+            setStatus('pending')
             await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL_MS))
             continue
           }
 
-          if (cancelled) return
+          if (!isCurrent()) return
 
-          const foundSignature = results[results.length - 1].signature
-          setSignature(foundSignature)
-          callbacksRef.current.onPaymentFound?.(foundSignature)
-          setStatus('verifying')
-
-          // Type cast needed: @solana/client omits `rentEpoch` from account types,
-          // while Commerce Kit (gill) expects it. They're runtime compatible.
-          const result = await verifyPayment(
-            client.runtime.rpc as unknown as Parameters<typeof verifyPayment>[0],
-            foundSignature,
-            Math.round(paymentRequest!.amount * USDC_MINOR_UNITS),
-            getMerchantWallet(),
-            USDC_MINT,
-          )
-
-          setVerificationResult(result)
-          setStatus(result.verified ? 'confirmed' : 'failed')
-          callbacksRef.current.onPaymentVerified?.(result)
-          return
+          for (const candidate of results) {
+            if (candidate.err) continue
+            setStatus('verifying')
+            const result = await verifyUsdcPayment(
+              () =>
+                client.rpc
+                  .getTransaction(transactionSignature(candidate.signature), {
+                    encoding: 'jsonParsed',
+                    commitment: 'confirmed',
+                    maxSupportedTransactionVersion: 1,
+                  })
+                  .send(),
+              {
+                amount: usdcMinorUnits(paymentRequest.amount),
+                recipient: paymentRequest.recipient,
+                mint: paymentRequest.splToken!,
+                reference,
+              },
+            )
+            if (!isCurrent()) return
+            if (result.rpcError) {
+              lookupError = new Error(result.error || 'Unable to verify payment')
+              continue
+            }
+            if (!result.verified) continue
+            const verified = { ...result, signature: candidate.signature }
+            setSignature(candidate.signature)
+            setVerificationResult(verified)
+            setStatus('confirmed')
+            return { signature: candidate.signature, verified }
+          }
+          const lastSignature = results[results.length - 1].signature
+          if (results.length === 10 && lastSignature !== before) {
+            before = lastSignature
+            continue
+          }
+          before = undefined
+          if (lookupError) throw lookupError
+          failures = 0
+          setStatus('pending')
+          await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL_MS))
         } catch (err) {
-          const isNotFound = (err as Error)?.message?.includes('not found')
-          if (isNotFound && !cancelled) {
-            await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL_MS))
-            continue
-          }
-          if (!isNotFound) console.error('Payment polling error:', err)
-          return
+          if (!isCurrent()) return
+          before = undefined
+          lookupError = null
+          setError(err instanceof Error ? err : new Error('Unable to verify payment'))
+          setStatus('unavailable')
+          failures++
+          await new Promise((resolve) =>
+            setTimeout(resolve, Math.min(30_000, POLLING_INTERVAL_MS * 2 ** Math.min(failures, 4))),
+          )
         }
       }
     }
 
-    poll()
+    void poll().then(async (payment) => {
+      if (!payment || !isCurrent()) return
+      const callbacks = callbacksRef.current
+      // Callback failures must not retry a payment that is already confirmed.
+      for (const notify of [
+        () => callbacks.onPaymentFound?.(payment.signature),
+        () => callbacks.onPaymentVerified?.(payment.verified),
+      ]) {
+        if (!isCurrent()) return
+        try {
+          await notify()
+        } catch (err) {
+          console.error('Payment confirmation callback failed', err)
+        }
+      }
+    })
     return () => {
       cancelled = true
     }
-  }, [isOpen, paymentRequest, signature, client, status])
+  }, [isOpen, paymentRequest, client])
 
   const openCheckout = useCallback(
     async (checkoutAmount: number) => {
@@ -284,6 +357,7 @@ export function useHeadlessCheckout(options: UseHeadlessCheckoutOptions = {}) {
   )
 
   const closeCheckout = useCallback(() => {
+    generation.current++
     setIsOpen(false)
     setPaymentRequest(null)
     setSignature(null)
