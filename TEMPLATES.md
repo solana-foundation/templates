@@ -254,14 +254,6 @@ Templates maintained by the Solana community
 
 `solana` `lazorkit` `passkey` `smart-wallet` `expo` `react-native` `mobile` `typescript`
 
-### [lazorkit-starter-next](community/lazorkit-starter-next)
-
-`gh:solana-foundation/templates/community/lazorkit-starter-next`
-
-> Next.js template with LazorKit passkey wallet integration for Solana
-
-`solana` `lazorkit` `passkey` `smart-wallet` `nextjs` `react` `typescript` `tailwind`
-
 ### [lazorkit-starter-vite](community/lazorkit-starter-vite)
 
 `gh:solana-foundation/templates/community/lazorkit-starter-vite`
