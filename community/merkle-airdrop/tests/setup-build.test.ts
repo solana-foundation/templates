@@ -31,7 +31,7 @@ describe('setup deployment ordering', () => {
       rpcUrl: 'http://127.0.0.1:8899',
     })
     expect(result.success).toBe(true)
-    expect(calls.indexOf('copy-keypair')).toBeLessThan(calls.indexOf('anchor build'))
+    expect(calls.indexOf('copy-keypair')).toBeLessThan(calls.indexOf('anchor build --arch v3'))
     expect(calls).toContain(JSON.stringify(['deploy', '--provider.cluster', 'http://127.0.0.1:8899']))
   })
 })

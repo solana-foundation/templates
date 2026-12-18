@@ -6,6 +6,7 @@ import { isAddress } from '@solana/kit'
 import path from 'path'
 import { execSync } from 'child_process'
 import * as fs from 'fs'
+import { getGillConfiguredNetwork, updateGillAnchorProgramId } from './lib/file-manager'
 
 /**
  * Codama Configuration for Solana Distributor Program
@@ -19,6 +20,7 @@ async function generateProgramId(): Promise<string> {
   console.log('🔑 Generating new program ID...')
 
   try {
+    const network = getGillConfiguredNetwork({ workingDir: __dirname })
     // Generate new keypair for program ID
     const keypairPath = path.join(__dirname, 'target/deploy/solana_distributor-keypair.json')
     fs.mkdirSync(path.dirname(keypairPath), { recursive: true })
@@ -43,13 +45,7 @@ async function generateProgramId(): Promise<string> {
     console.log('✅ Updated lib.rs with new program ID')
 
     // Update Anchor.toml
-    const anchorTomlPath = path.join(__dirname, 'Anchor.toml')
-    let anchorTomlContent = fs.readFileSync(anchorTomlPath, 'utf8')
-
-    // Replace the program ID in Anchor.toml
-    anchorTomlContent = anchorTomlContent.replace(/solana_distributor = ".*"/, `solana_distributor = "${programId}"`)
-
-    fs.writeFileSync(anchorTomlPath, anchorTomlContent)
+    updateGillAnchorProgramId(programId, { workingDir: __dirname, network })
     console.log('✅ Updated Anchor.toml with new program ID')
 
     return programId
@@ -84,7 +80,7 @@ async function generateClients() {
 
         // Rebuild after program ID change
         console.log('🔨 Rebuilding Anchor program with new ID...')
-        execSync('anchor build', { stdio: 'inherit', cwd: __dirname })
+        execSync('anchor build --arch v3', { stdio: 'inherit', cwd: __dirname })
       } else {
         console.log(`✅ Valid program ID found: ${programIdMatch[1]}`)
       }
