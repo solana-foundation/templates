@@ -54,20 +54,9 @@ curl --proto '=https' --tlsv1.2 -sSfL https://solana-install.solana.workers.dev 
 
 **Windows Users:** You must first install WSL (Windows Subsystem for Linux). Then run the command above in the Ubuntu (Linux) terminal.
 
-After installation, you should see output similar to:
-
-```
-Installed Versions:
-Rust: rustc 1.85.0 (4d91de4e4 2025-02-17)
-Solana CLI: solana-cli 2.1.15 (src:53545685; feat:3271415109, client:Agave)
-Anchor CLI: anchor-cli 1.1.2
-Node.js: v23.9.0
-Yarn: 1.22.1
-
-Installation complete. Please restart your terminal to apply all changes.
-```
-
-If the quick installation works, skip to [Verify Installation](#verify-installation). If it doesn't work, follow the manual installation steps below.
+Installer output varies. Complete [Install Anchor CLI](#3-install-anchor-cli) below
+to select this template's pinned Anchor and standalone SBPF compiler, even if the
+quick installation succeeds. Then continue with [Verify Installation](#verify-installation).
 
 ### Manual Installation
 
@@ -107,12 +96,19 @@ Install Anchor Version Manager (AVM) for managing Anchor versions:
 cargo install --git https://github.com/solana-foundation/anchor avm --force
 ```
 
-Install the latest Anchor CLI:
+Install the template's Anchor CLI and SBPFv3 build tools:
 
 ```bash
-avm install 1.1.2
-avm use 1.1.2
+avm install 1.2.2
+avm use 1.2.2
+cargo install cargo-build-sbf --version 4.3.0 --locked
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+command -v cargo-build-sbf
+cargo-build-sbf --version
 ```
+
+The compiler must resolve to Cargo's `bin` directory and report 4.3.0 or newer,
+not the older compiler bundled with the Solana CLI.
 
 #### 4. Install Node.js and Yarn
 
@@ -136,15 +132,18 @@ Check that all tools are installed correctly:
 ```bash
 # Check Rust
 rustc --version
-# Expected: rustc 1.84.1+
+# Use a current stable Rust toolchain
 
 # Check Solana CLI
 solana --version
-# Expected: solana-cli 2.0.26+
+# Install the stable CLI as described above
 
 # Check Anchor CLI
 anchor --version
-# Expected: anchor-cli 1.1.2
+# Expected: anchor-cli 1.2.2
+
+cargo-build-sbf --version
+# Expected: cargo-build-sbf 4.3.0 or newer
 
 # Check Node.js
 node --version
@@ -468,9 +467,25 @@ accounts. Switching accounts or disconnecting cancels pending preparation.
 
 ### Testing and Validation
 
-`npm run ci` runs the production build, lint, formatting, and offline regression
-tests. `npm run type-check:node` checks setup scripts separately. Program tests
-are explicit: `npm run test:program` requires the generated client, a deployed
+To compile SBPFv3, generate the client and run isolated program tests without a
+wallet, RPC server or deployment:
+
+```bash
+npm run anchor-test
+npm run codama:js
+readelf -h anchor/target/deploy/solana_distributor.so | grep Flags:
+# Flags: 0x3
+```
+
+The local LiteSVM tests cover initialization, valid claims, duplicate claims,
+invalid proofs, amount/index changes and root-update authority. They also reject
+a binary built for an older SBPF version. The `localnet` entry in `Anchor.toml`
+keeps a fresh build from automatically replacing the included program ID.
+
+`npm run ci` compiles the program once, runs the Rust tests, generates the client,
+and runs the production build, lint, formatting, and offline regression tests.
+`npm run type-check:node` checks setup scripts after client generation. The network-based
+`npm run test:program` requires the generated client, a deployed
 program, and a funded local administrative signer; it is not part of frontend CI.
 The script-level `verifyGillProof` helper requires the original leaf index as its
 fourth argument; proofs are ordered, not sorted by hash value.
@@ -495,9 +510,10 @@ See `anchor/tests/solana-distributor-comprehensive.test.ts` for end‑to‑end c
 
 ### Version and Compatibility Notes
 
-- Anchor CLI: 1.1.2
-- Solana CLI: 2.2.20+ (2.2.x)
-- Rust: 1.88.0+
+- Anchor CLI: 1.2.2
+- cargo-build-sbf: 4.3.0 or newer, targeting SBPFv3
+- Solana CLI: stable; select the standalone SBPF compiler as described above
+- Rust: current stable; the SBPF compiler installs its own target toolchain
 - Node.js: 22+
 
 The template and generated client target these versions for consistent behavior and type compatibility.
