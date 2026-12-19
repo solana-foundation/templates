@@ -163,17 +163,22 @@ The included vault program is already deployed to devnet. To deploy your own:
 
 ## Testing
 
-The complete CI flow builds the program and requires the tools listed above.
+The complete CI flow requires Node.js 22.18+ and the tools listed above.
 
 ```bash
-npm run ci   # Program build, Rust tests, client generation, and frontend checks
+npm run ci   # Program build, Rust tests, client generation, frontend checks, and amount-validation tests
 ```
 
-Tests use [LiteSVM](https://github.com/LiteSVM/litesvm), a fast lightweight Solana VM for testing.
+Frontend amount-validation tests (Node.js 22.18+):
 
 ```bash
-npm run anchor-build   # Build the program first
-npm run anchor-test    # Run tests
+npm test
+```
+
+Program tests use [LiteSVM](https://github.com/LiteSVM/litesvm), a fast lightweight Solana VM for testing.
+
+```bash
+npm run anchor-test    # Build the program and run the Rust tests
 ```
 
 The tests are in `anchor/programs/vault/src/tests.rs` and automatically use the program ID from `declare_id!`.
