@@ -76,9 +76,21 @@ describe('payment-safe checkout dismissal', () => {
     act(() => state.onOpenChange?.(false))
     expect(close).not.toHaveBeenCalled()
   })
+  it.each(['busy', 'submitted'] as const)('hides the QR while the wallet payment is %s', (field) => {
+    state[field] = true
+    setup({ paymentRequest })
+    expect(screen.queryByLabelText('Payment QR code')).toBeNull()
+    expect(screen.queryByText(/scan the QR code/i)).toBeNull()
+    expect(screen.getByText(paymentRequest.reference)).toBeTruthy()
+  })
+  it('offers the QR again after a wallet rejection', () => {
+    setup({ paymentRequest, walletPayment: { ...state, error: 'Payment rejected.', pay: vi.fn() } })
+    expect(screen.getByLabelText('Payment QR code')).toBeTruthy()
+  })
   it('does not bypass the guard through the verification error screen', () => {
     state.submitted = true
     const close = setup({ error: new Error('RPC temporarily unavailable'), status: 'unavailable', paymentRequest })
+    expect(screen.queryByLabelText('Payment QR code')).toBeNull()
     expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     act(() => state.onOpenChange?.(false))

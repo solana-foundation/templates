@@ -302,30 +302,6 @@ Templates maintained by the Solana community
 
 `solana` `pay.sh` `x402` `mpp` `payments` `pingora` `high-throughput` `ed25519`
 
-### [phantom-embedded-js](community/phantom-embedded-js)
-
-`gh:solana-foundation/templates/community/phantom-embedded-js`
-
-> Vite + vanilla JavaScript template for integrating Phantom's embedded user wallets on Solana
-
-`solana` `phantom` `wallet` `embedded-wallet` `javascript` `typescript` `vite` `oauth` `social-login`
-
-### [phantom-embedded-react](community/phantom-embedded-react)
-
-`gh:solana-foundation/templates/community/phantom-embedded-react`
-
-> Next.js template with Phantom Embedded Wallet SDK for seamless Web3 authentication
-
-`solana` `phantom` `embedded-wallet` `nextjs` `react` `typescript` `tailwind` `web3` `authentication`
-
-### [phantom-embedded-react-native-starter](community/phantom-embedded-react-native)
-
-`gh:solana-foundation/templates/community/phantom-embedded-react-native`
-
-> Expo starter for Phantom's embedded wallet on Solana. Google or Apple OAuth, no extension needed.
-
-`solana` `phantom` `wallet` `embedded-wallet` `react-native` `expo` `mobile` `typescript` `oauth` `authentication`
-
 ### [solana-blinks-axum](community/solana-blinks-axum)
 
 `gh:solana-foundation/templates/community/solana-blinks-axum`
@@ -348,7 +324,7 @@ Templates maintained by the Solana community
 
 > Authenticate Solana wallets with Supabase
 
-`supabase` `authentication` `solana` `framework-kit`
+`supabase` `authentication` `solana` `solana-kit`
 
 ### [supabase-solana-indexing](community/supabase-solana-indexing)
 
@@ -357,6 +333,14 @@ Templates maintained by the Solana community
 > Index Solana program accounts into Supabase with realtime queries
 
 `solana` `supabase` `indexing` `realtime` `nextjs` `typescript`
+
+### [tuwa-nextjs-starter](community/tuwa-nextjs-starter)
+
+`gh:solana-foundation/templates/community/tuwa-nextjs-starter`
+
+> Wallet connect, wallet sign-in and transactions tracked to finalized, built on TUWA
+
+`solana` `kit` `nextjs` `react` `tailwind` `wallet-standard` `sign-in` `caip-122` `siwx` `transaction-tracking` `tuwa`
 
 ### [x402-solana-rust](community/x402-solana-rust)
 
@@ -378,6 +362,6 @@ Templates maintained by the Solana community
 
 `gh:solana-foundation/templates/community/zk-compression-airdrop`
 
-> ZK-Compression based airdrop app built with Next.js, Tailwind, and @solana/react-hooks
+> Wallet-approved ZK compressed token airdrops with Kit 8 and V1 transactions
 
-`minimal` `nextjs` `react` `solana-kit` `tailwind` `typescript` `zk-compression` `airdrop` `zero-knowledge` `zk` `framework-kit`
+`minimal` `nextjs` `react` `solana-kit` `tailwind` `typescript` `zk-compression` `airdrop` `zero-knowledge` `zk`

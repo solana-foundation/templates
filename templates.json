@@ -683,67 +683,6 @@
         "usecase": "Payments"
       },
       {
-        "description": "Vite + vanilla JavaScript template for integrating Phantom's embedded user wallets on Solana",
-        "id": "gh:solana-foundation/templates/community/phantom-embedded-js",
-        "image": "community/phantom-embedded-js/og-image.png",
-        "keywords": [
-          "solana",
-          "phantom",
-          "wallet",
-          "embedded-wallet",
-          "javascript",
-          "typescript",
-          "vite",
-          "oauth",
-          "social-login"
-        ],
-        "name": "phantom-embedded-js",
-        "path": "community/phantom-embedded-js",
-        "displayName": "Phantom Embedded JS",
-        "usecase": "Auth"
-      },
-      {
-        "description": "Next.js template with Phantom Embedded Wallet SDK for seamless Web3 authentication",
-        "id": "gh:solana-foundation/templates/community/phantom-embedded-react",
-        "image": "community/phantom-embedded-react/og-image.png",
-        "keywords": [
-          "solana",
-          "phantom",
-          "embedded-wallet",
-          "nextjs",
-          "react",
-          "typescript",
-          "tailwind",
-          "web3",
-          "authentication"
-        ],
-        "name": "phantom-embedded-react",
-        "path": "community/phantom-embedded-react",
-        "displayName": "Phantom Embedded Wallet",
-        "usecase": "Starter"
-      },
-      {
-        "description": "Expo starter for Phantom's embedded wallet on Solana. Google or Apple OAuth, no extension needed.",
-        "id": "gh:solana-foundation/templates/community/phantom-embedded-react-native",
-        "image": "community/phantom-embedded-react-native/og-image.png",
-        "keywords": [
-          "solana",
-          "phantom",
-          "wallet",
-          "embedded-wallet",
-          "react-native",
-          "expo",
-          "mobile",
-          "typescript",
-          "oauth",
-          "authentication"
-        ],
-        "name": "phantom-embedded-react-native-starter",
-        "path": "community/phantom-embedded-react-native",
-        "displayName": "Phantom Embedded React Native Starter",
-        "usecase": "Mobile"
-      },
-      {
         "description": "Solana Actions/Blinks template with Rust Axum backend and Next.js frontend",
         "id": "gh:solana-foundation/templates/community/solana-blinks-axum",
         "image": "community/solana-blinks-axum/og-image.png",
@@ -795,7 +734,7 @@
           "supabase",
           "authentication",
           "solana",
-          "framework-kit"
+          "solana-kit"
         ],
         "name": "supabase-auth",
         "path": "community/supabase-auth",
@@ -818,6 +757,28 @@
         "path": "community/supabase-solana-indexing",
         "displayName": "Supabase Solana Indexing",
         "usecase": "Infrastructure"
+      },
+      {
+        "description": "Wallet connect, wallet sign-in and transactions tracked to finalized, built on TUWA",
+        "id": "gh:solana-foundation/templates/community/tuwa-nextjs-starter",
+        "image": "community/tuwa-nextjs-starter/og-image.png",
+        "keywords": [
+          "solana",
+          "kit",
+          "nextjs",
+          "react",
+          "tailwind",
+          "wallet-standard",
+          "sign-in",
+          "caip-122",
+          "siwx",
+          "transaction-tracking",
+          "tuwa"
+        ],
+        "name": "tuwa-nextjs-starter",
+        "path": "community/tuwa-nextjs-starter",
+        "displayName": "TUWA Starter (Next.js)",
+        "usecase": "Starter"
       },
       {
         "description": "x402 payment server template for Solana with Rust",
@@ -855,7 +816,7 @@
         "usecase": "Payments"
       },
       {
-        "description": "ZK-Compression based airdrop app built with Next.js, Tailwind, and @solana/react-hooks",
+        "description": "Wallet-approved ZK compressed token airdrops with Kit 8 and V1 transactions",
         "id": "gh:solana-foundation/templates/community/zk-compression-airdrop",
         "image": "community/zk-compression-airdrop/og-image.png",
         "keywords": [
@@ -868,8 +829,7 @@
           "zk-compression",
           "airdrop",
           "zero-knowledge",
-          "zk",
-          "framework-kit"
+          "zk"
         ],
         "name": "zk-compression-airdrop",
         "path": "community/zk-compression-airdrop",
