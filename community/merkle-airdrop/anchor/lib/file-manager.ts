@@ -36,6 +36,21 @@ function updateAnchorSection(content: string, section: string, values: Record<st
   return lines.join('\n')
 }
 
+export function getGillConfiguredNetwork(
+  config: Pick<GillFileConfig, 'workingDir'> = {},
+): NonNullable<GillFileConfig['network']> {
+  const { workingDir = 'anchor' } = config
+  const lines = fs.readFileSync(path.join(workingDir, 'Anchor.toml'), 'utf8').split(/\r?\n/)
+  const [start, end] = anchorSectionRange(lines, 'provider')
+  const entry = start < 0 ? undefined : lines.slice(start + 1, end).find((line) => /^\s*cluster\s*=/.test(line))
+  const cluster = entry?.match(/^\s*cluster\s*=\s*["']([^"']+)["']/)?.[1]
+  if (cluster === 'mainnet-beta') return 'mainnet'
+  if (cluster !== 'devnet' && cluster !== 'testnet' && cluster !== 'mainnet') {
+    throw new Error('Set the Anchor provider cluster to devnet, testnet or mainnet before generating a program ID')
+  }
+  return cluster
+}
+
 export function getGillConfiguredProgramId(config: GillFileConfig = {}): string | null {
   const { workingDir = 'anchor', network = 'devnet' } = config
   try {
@@ -53,7 +68,8 @@ export function updateGillAnchorProgramId(programId: string | Address, config: G
   const { workingDir = 'anchor', network = 'devnet' } = config
   const file = path.join(workingDir, 'Anchor.toml')
   const content = fs.readFileSync(file, 'utf8')
-  fs.writeFileSync(file, updateAnchorSection(content, `programs.${network}`, { solana_distributor: programId }))
+  const selected = updateAnchorSection(content, `programs.${network}`, { solana_distributor: programId })
+  fs.writeFileSync(file, updateAnchorSection(selected, 'programs.localnet', { solana_distributor: programId }))
 }
 
 export function updateGillAnchorConfig(
@@ -69,6 +85,7 @@ export function updateGillAnchorConfig(
   let anchorToml = fs.readFileSync(anchorTomlPath, 'utf8')
   const network = config.network || 'devnet'
   anchorToml = updateAnchorSection(anchorToml, `programs.${network}`, { solana_distributor: programIdStr })
+  anchorToml = updateAnchorSection(anchorToml, 'programs.localnet', { solana_distributor: programIdStr })
   anchorToml = updateAnchorSection(anchorToml, 'provider', { cluster: network, wallet: deployWallet.keypairFile })
   fs.writeFileSync(anchorTomlPath, anchorToml)
   console.log(`✅ Updated ${anchorTomlPath} to use ${deployWallet.keypairFile} (Kit)`)

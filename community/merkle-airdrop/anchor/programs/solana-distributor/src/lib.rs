@@ -3,6 +3,9 @@ use solana_keccak_hasher as keccak;
 
 declare_id!("6Gs656WdKHM2XuZU3CZQ7SJNo63FecawsLECE6wFnozT");
 
+#[cfg(test)]
+mod tests;
+
 #[program]
 pub mod solana_distributor {
     use super::*;
@@ -13,7 +16,7 @@ pub mod solana_distributor {
         amount: u64,
     ) -> Result<()> {
         let airdrop_state = &mut ctx.accounts.airdrop_state;
-        
+
         // Populate the airdrop state account data
         airdrop_state.merkle_root = merkle_root;
         airdrop_state.authority = ctx.accounts.authority.key();
@@ -54,12 +57,12 @@ pub mod solana_distributor {
         leaf_data.extend_from_slice(&signer.key().to_bytes());
         leaf_data.extend_from_slice(&amount.to_le_bytes());
         leaf_data.push(0u8); // isClaimed flag (0 = false)
-        
+
         let leaf_hash = keccak::hash(&leaf_data).to_bytes();
 
         // Step 2: Verify the Merkle proof by recomputing the root
         let computed_root = verify_merkle_proof(&leaf_hash, &proof, leaf_index)?;
-        
+
         require!(
             computed_root == airdrop_state.merkle_root,
             ErrorCode::InvalidProof
@@ -67,7 +70,11 @@ pub mod solana_distributor {
 
         // Step 3: Transfer SOL from airdrop_state to the user
         **airdrop_state.to_account_info().try_borrow_mut_lamports()? -= amount;
-        **ctx.accounts.signer.to_account_info().try_borrow_mut_lamports()? += amount;
+        **ctx
+            .accounts
+            .signer
+            .to_account_info()
+            .try_borrow_mut_lamports()? += amount;
 
         // Step 4: Update state accounting
         airdrop_state.amount_claimed = airdrop_state.amount_claimed.saturating_add(amount);
@@ -81,7 +88,7 @@ pub mod solana_distributor {
         additional_amount: u64,
     ) -> Result<()> {
         let airdrop_state = &mut ctx.accounts.airdrop_state;
-        
+
         // Only the authority can update the Merkle root
         require!(
             ctx.accounts.authority.key() == airdrop_state.authority,
@@ -90,11 +97,13 @@ pub mod solana_distributor {
 
         // Update the Merkle root
         airdrop_state.merkle_root = new_merkle_root;
-        
+
         // Add additional SOL to the airdrop if provided
         if additional_amount > 0 {
-            airdrop_state.airdrop_amount = airdrop_state.airdrop_amount.saturating_add(additional_amount);
-            
+            airdrop_state.airdrop_amount = airdrop_state
+                .airdrop_amount
+                .saturating_add(additional_amount);
+
             // Transfer additional SOL from authority to the vault
             let transfer_ix = anchor_lang::solana_program::system_instruction::transfer(
                 &ctx.accounts.authority.key(),
@@ -117,11 +126,7 @@ pub mod solana_distributor {
 }
 
 // Helper function to verify Merkle proof
-fn verify_merkle_proof(
-    leaf: &[u8; 32],
-    proof: &[[u8; 32]],
-    leaf_index: u64,
-) -> Result<[u8; 32]> {
+fn verify_merkle_proof(leaf: &[u8; 32], proof: &[[u8; 32]], leaf_index: u64) -> Result<[u8; 32]> {
     let mut computed_hash = *leaf;
     let mut index = leaf_index;
 
