@@ -262,14 +262,6 @@ Templates maintained by the Solana community
 
 `solana` `lazorkit` `passkey` `smart-wallet` `nextjs` `react` `typescript` `tailwind`
 
-### [lazorkit-starter-vite](community/lazorkit-starter-vite)
-
-`gh:solana-foundation/templates/community/lazorkit-starter-vite`
-
-> React + Vite template with LazorKit passkey wallet integration for Solana
-
-`solana` `lazorkit` `passkey` `smart-wallet` `vite` `react` `typescript`
-
 ### [merkle-airdrop](community/merkle-airdrop)
 
 `gh:solana-foundation/templates/community/merkle-airdrop`
