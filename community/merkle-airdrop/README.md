@@ -154,6 +154,24 @@ yarn --version
 # Expected: 1.22.1+
 ```
 
+If you use npm, check its version before installing the template dependencies:
+
+```bash
+npm --version
+# Use npm 11
+```
+
+Some Node.js 22 releases bundle npm 10, whose peer dependency resolver has a
+[known failure](https://github.com/npm/cli/issues/9787) that reports
+`Cannot read properties of null (reading 'edgesOut')`. On Node.js 22.9 or newer,
+update npm before running `npm install`:
+
+```bash
+npm install --global npm@11
+npm --version
+# Expected: 11.x
+```
+
 ### Solana CLI Basics
 
 #### Configure Solana CLI

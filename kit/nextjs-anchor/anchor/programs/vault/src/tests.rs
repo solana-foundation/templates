@@ -50,6 +50,19 @@ mod tests {
     }
 
     #[test]
+    fn test_program_is_sbpf_v3() {
+        let program_bytes = include_bytes!("../../../target/deploy/vault.so");
+        assert_eq!(&program_bytes[..4], b"\x7fELF");
+        assert_eq!(program_bytes[4], 2, "Program must use ELF64");
+        assert_eq!(
+            program_bytes[5], 1,
+            "Program must use little-endian encoding"
+        );
+        let flags = u32::from_le_bytes(program_bytes[48..52].try_into().unwrap());
+        assert_eq!(flags, 3, "Program must be compiled for SBPFv3");
+    }
+
+    #[test]
     fn test_deposit_and_withdraw() {
         let mut svm = LiteSVM::new();
 

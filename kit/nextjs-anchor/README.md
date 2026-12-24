@@ -4,6 +4,22 @@ Next.js starter with Tailwind CSS, `@solana/kit`, and an Anchor vault program ex
 
 ## Getting Started
 
+Install [Anchor 1.2.2](https://www.anchor-lang.com/docs/installation) and
+[`cargo-build-sbf` 4.3.0 or newer](https://solana.com/upgrades/sbpfv3-programs)
+before running setup. With AVM:
+
+```shell
+avm install 1.2.2
+avm use 1.2.2
+cargo install cargo-build-sbf --version 4.3.0 --locked
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+command -v cargo-build-sbf
+cargo-build-sbf --version
+```
+
+Check that the executable is in Cargo's `bin` directory and reports version 4.3.0
+or newer, rather than the older compiler bundled with the Solana CLI.
+
 ```shell
 npx -y create-solana-dapp@latest -t solana-foundation/templates/kit/nextjs-anchor
 ```
@@ -85,8 +101,10 @@ To test against a local validator instead of devnet:
    ```bash
    solana config set --url localhost
    cd anchor
-   anchor build
-   anchor deploy
+   anchor build --arch v3 --provider.cluster localnet
+   anchor keys sync --provider.cluster localnet
+   anchor build --arch v3 --provider.cluster localnet
+   anchor deploy --provider.cluster localnet
    cd ..
    npm run codama:js   # Regenerate client with local program ID
    ```
@@ -97,13 +115,13 @@ To test against a local validator instead of devnet:
 
 The included vault program is already deployed to devnet. To deploy your own:
 
-> **Note:** `npm run setup` and `npm run anchor-build` pass `--ignore-keys` to `anchor build` so the program keeps the devnet program ID shipped with this template (`F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB`). Anchor 1.x otherwise generates a fresh program keypair on build and rewrites `declare_id!`. The steps below build without that flag on purpose, so Anchor syncs your own program ID before deploying.
+> **Note:** `npm run setup` and `npm run anchor-build` pass `--ignore-keys` to build with the included devnet program ID (`F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB`) without a matching deployment keypair. The `localnet` entry in `Anchor.toml` also prevents Anchor's automatic ID synchronization on a fresh checkout; `--ignore-keys` alone does not prevent it. For your own devnet deployment, sync both localnet and devnet to your keypair before rebuilding. `anchor keys sync` may save its cluster override when IDs change, but leave the provider unchanged when IDs already match. Check the provider cluster after syncing.
 
 ### Prerequisites
 
 - [Rust](https://rustup.rs/)
 - [Solana CLI](https://solana.com/docs/intro/installation)
-- [Anchor](https://www.anchor-lang.com/docs/installation)
+- [Anchor 1.2.2](https://www.anchor-lang.com/docs/installation) and `cargo-build-sbf` 4.3.0 or newer
 
 ### Steps
 
@@ -124,10 +142,16 @@ The included vault program is already deployed to devnet. To deploy your own:
 
    ```bash
    cd anchor
-   anchor build
-   anchor keys sync    # Updates program ID in source
-   anchor build        # Rebuild with new ID
-   anchor deploy
+   anchor build --ignore-keys --arch v3 --provider.cluster devnet
+   anchor keys sync --provider.cluster localnet
+   anchor keys sync --provider.cluster devnet
+   ```
+
+   After syncing, make sure `cluster = "devnet"` is set in the existing `[provider]` section of `anchor/Anchor.toml`. Then continue from the `anchor` directory:
+
+   ```bash
+   anchor build --arch v3 --provider.cluster devnet
+   anchor deploy --provider.cluster devnet
    cd ..
    ```
 
@@ -139,6 +163,12 @@ The included vault program is already deployed to devnet. To deploy your own:
 
 ## Testing
 
+The complete CI flow requires Node.js 22.18+ and the tools listed above.
+
+```bash
+npm run ci   # Program build, Rust tests, client generation, frontend checks, and amount-validation tests
+```
+
 Frontend amount-validation tests (Node.js 22.18+):
 
 ```bash
@@ -148,11 +178,18 @@ npm test
 Program tests use [LiteSVM](https://github.com/LiteSVM/litesvm), a fast lightweight Solana VM for testing.
 
 ```bash
-npm run anchor-build   # Build the program first
-npm run anchor-test    # Run tests
+npm run anchor-test    # Build the program and run the Rust tests
 ```
 
 The tests are in `anchor/programs/vault/src/tests.rs` and automatically use the program ID from `declare_id!`.
+
+The build targets SBPFv3. Tests check the compiled ELF version as well as deposits
+and withdrawals. To check the binary manually on Linux:
+
+```shell
+readelf -h anchor/target/deploy/vault.so | grep Flags:
+# Flags: 0x3
+```
 
 ## Regenerating the Client
 
