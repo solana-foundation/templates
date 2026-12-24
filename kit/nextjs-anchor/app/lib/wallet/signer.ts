@@ -1,33 +1,10 @@
 import {
+  getCompiledTransactionMessageDecoder,
   getTransactionEncoder,
   getTransactionDecoder,
-  signatureBytes,
-  type TransactionSigner,
-  type TransactionSendingSigner,
   type TransactionModifyingSigner,
 } from "@solana/kit";
 import type { WalletSession } from "./types";
-
-function createSendingSigner(
-  session: WalletSession,
-  chain: string
-): TransactionSendingSigner {
-  return {
-    address: session.account.address,
-    signAndSendTransactions: async (transactions) => {
-      const encoder = getTransactionEncoder();
-      return Promise.all(
-        transactions.map(async (tx) => {
-          const wireBytes = new Uint8Array(
-            encoder.encode(tx as Parameters<(typeof encoder)["encode"]>[0])
-          );
-          const sigBytes = await session.sendTransaction!(wireBytes, chain);
-          return signatureBytes(sigBytes);
-        })
-      );
-    },
-  };
-}
 
 /**
  * Uses TransactionModifyingSigner so the full signed transaction returned
@@ -42,10 +19,10 @@ function createModifyingSigner(
 ): TransactionModifyingSigner {
   return {
     address: session.account.address,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     modifyAndSignTransactions: (async (transactions: readonly unknown[]) => {
       const encoder = getTransactionEncoder();
       const decoder = getTransactionDecoder();
+      const messageDecoder = getCompiledTransactionMessageDecoder();
       return Promise.all(
         transactions.map(async (tx) => {
           const wireBytes = new Uint8Array(
@@ -53,6 +30,9 @@ function createModifyingSigner(
           );
           const signedBytes = await session.signTransaction!(wireBytes, chain);
           const signedTx = decoder.decode(signedBytes);
+          if (messageDecoder.decode(signedTx.messageBytes).version !== 1) {
+            throw new Error("Expected a V1 transaction from the wallet.");
+          }
           // Return the full decoded transaction — preserving whatever the
           // wallet signed (including any message modifications).
           // Carry over the lifetimeConstraint from the original transaction
@@ -75,12 +55,9 @@ function createModifyingSigner(
 export function createWalletSigner(
   session: WalletSession,
   chain: string
-): TransactionSigner {
-  if (session.signTransaction) {
+): TransactionModifyingSigner | undefined {
+  if (session.signTransaction && session.account.chains.includes(chain)) {
     return createModifyingSigner(session, chain);
   }
-  if (session.sendTransaction) {
-    return createSendingSigner(session, chain);
-  }
-  throw new Error("Wallet does not support transaction signing");
+  return undefined;
 }

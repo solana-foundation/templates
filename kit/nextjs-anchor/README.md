@@ -35,6 +35,7 @@ Open [http://localhost:3000](http://localhost:3000), connect your wallet, and in
 ## What's Included
 
 - **Wallet connection** via wallet-standard with auto-discovery and dropdown UI
+- **V1 transactions** for deposits and withdrawals with Solana Kit 8. The account must support the selected network and the wallet must support V1 signing. Otherwise, balances remain visible but both actions are disabled.
 - **Cluster switching** — devnet, testnet, mainnet, and localnet from the header
 - **Wallet balance** display with airdrop button (devnet/testnet/localnet)
 - **SOL Vault program** — deposit and withdraw SOL from a personal PDA vault
@@ -77,7 +78,6 @@ Open [http://localhost:3000](http://localhost:3000), connect your wallet, and in
 │   │   │   └── use-send-transaction.ts  # Transaction send with loading state
 │   │   ├── cluster.ts          # Cluster endpoints + RPC factory
 │   │   ├── lamports.ts         # SOL/lamports conversion
-│   │   ├── send-transaction.ts # Transaction build + sign + send pipeline
 │   │   ├── errors.ts           # Transaction error parsing
 │   │   └── explorer.ts         # Explorer URL builder + address helpers
 │   └── page.tsx                # Main page

@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import useSWR from "swr";
 import { useWallet } from "../lib/wallet/context";
 import { useSendTransaction } from "../lib/hooks/use-send-transaction";
 import { useBalance } from "../lib/hooks/use-balance";
 import { lamportsFromSol, lamportsToSolString } from "../lib/lamports";
-import { type Address } from "@solana/kit";
 import { toast } from "sonner";
 import {
   getDepositInstruction,
   getWithdrawInstruction,
-  getWithdrawInstructionAsync,
+  findVaultPda,
 } from "../generated/vault";
 import { parseTransactionError } from "../lib/errors";
 import { useCluster } from "./cluster-context";
@@ -21,40 +21,22 @@ export function VaultCard() {
   const { getExplorerUrl } = useCluster();
 
   const [amount, setAmount] = useState("");
-  const [vaultAddress, setVaultAddress] = useState<Address | null>(null);
 
   const walletAddress = wallet?.account.address;
 
-  // Derive vault PDA from generated IDL client
-  useEffect(() => {
-    let cancelled = false;
-
-    async function deriveVault() {
-      if (!signer) {
-        setVaultAddress(null);
-        return;
-      }
-
-      try {
-        const ix = await getWithdrawInstructionAsync({ signer });
-        const pda = ix.accounts[1]?.address;
-        if (!cancelled) setVaultAddress((pda as Address) ?? null);
-      } catch {
-        if (!cancelled) setVaultAddress(null);
-      }
-    }
-
-    void deriveVault();
-    return () => {
-      cancelled = true;
-    };
-  }, [signer]);
+  const { data: vaultAddress, error: addressError } = useSWR(
+    walletAddress ? (["vault", walletAddress] as const) : null,
+    async ([, signer]) => (await findVaultPda({ signer }))[0]
+  );
 
   // Get balances
   const walletBalance = useBalance(walletAddress);
   const walletLamports = walletBalance?.lamports;
   const vaultBalance = useBalance(vaultAddress ?? undefined);
   const vaultLamports = vaultBalance?.lamports;
+  const balanceError = addressError || vaultBalance.error;
+  const disabled =
+    isSending || !signer || !!balanceError || vaultLamports == null;
 
   const handleDeposit = useCallback(async () => {
     if (!walletAddress || !vaultAddress || !amount || !signer) return;
@@ -164,7 +146,13 @@ export function VaultCard() {
           </p>
         </div>
         <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold uppercase tracking-wide text-foreground/80">
-          {(vaultLamports ?? 0n) > 0n ? "Has funds" : "Empty"}
+          {balanceError
+            ? "Unavailable"
+            : vaultLamports == null
+              ? "Loading"
+              : vaultLamports > 0n
+                ? "Has funds"
+                : "Empty"}
         </span>
       </div>
 
@@ -174,7 +162,7 @@ export function VaultCard() {
           Vault Balance
         </p>
         <p className="mt-1 text-3xl font-bold tabular-nums">
-          {vaultLamports ? lamportsToSolString(vaultLamports) : "0"}{" "}
+          {vaultLamports != null ? lamportsToSolString(vaultLamports) : "—"}{" "}
           <span className="text-lg font-normal text-muted">SOL</span>
         </p>
         {vaultAddress && (vaultLamports ?? 0n) > 0n && (
@@ -224,12 +212,19 @@ export function VaultCard() {
           />
           <button
             onClick={handleDeposit}
-            disabled={isSending || !amount || (vaultLamports ?? 0n) > 0n}
+            disabled={disabled || !amount || vaultLamports !== 0n}
             className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-xs transition hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none"
           >
             {isSending ? "Confirming..." : "Deposit"}
           </button>
         </div>
+        {!signer && (
+          <p role="status">
+            {wallet?.signTransaction
+              ? "This account does not support the selected network."
+              : "Deposits and withdrawals require a wallet that supports V1 transactions."}
+          </p>
+        )}
         {(vaultLamports ?? 0n) > 0n && (
           <p className="text-xs text-muted">
             Vault already has funds. Withdraw first before depositing again.
@@ -240,7 +235,7 @@ export function VaultCard() {
       {/* Withdraw Button */}
       <button
         onClick={handleWithdraw}
-        disabled={isSending || !vaultLamports}
+        disabled={disabled || !vaultLamports}
         className="w-full rounded-lg border border-border-low bg-card px-4 py-2.5 text-sm font-medium shadow-xs transition hover:bg-cream disabled:opacity-50 disabled:pointer-events-none"
       >
         {isSending ? "Confirming..." : "Withdraw All"}

@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lamportsFromSol } from "../app/lib/lamports.ts";
+import { lamportsFromSol, lamportsToSolString } from "../app/lib/lamports.ts";
+
+test("shows sub-cent SOL balances without truncation or trailing zeros", () => {
+  assert.equal(lamportsToSolString(0n), "0");
+  assert.equal(lamportsToSolString(1n), "0.000000001");
+  assert.equal(lamportsToSolString(1_000_000n), "0.001");
+  assert.equal(lamportsToSolString(1_010_000_000n), "1.01");
+  assert.equal(lamportsToSolString(1_000_000_000n), "1");
+  assert.equal(
+    lamportsToSolString(9_007_199_254_740_993n),
+    "9007199.254740993"
+  );
+});
 
 test("converts decimal SOL strings to exact lamports", () => {
   for (const [input, expected] of [

@@ -8,9 +8,7 @@ import {
 } from "@wallet-standard/features";
 import {
   SolanaSignTransaction,
-  SolanaSignAndSendTransaction,
   type SolanaSignTransactionFeature,
-  type SolanaSignAndSendTransactionFeature,
 } from "@solana/wallet-standard-features";
 import type { Address } from "@solana/kit";
 import type {
@@ -48,12 +46,35 @@ function createConnector(wallet: StandardWallet): WalletConnector {
 
       const walletAccount = {
         address: account.address as Address,
+        chains: account.chains,
         publicKey: new Uint8Array(account.publicKey),
         label: account.label,
       };
 
-      const hasSendTx = SolanaSignAndSendTransaction in wallet.features;
-      const hasSignTx = SolanaSignTransaction in wallet.features;
+      function supportsV1(current = account) {
+        const feature = wallet.features[SolanaSignTransaction] as {
+          supportedTransactionVersions?: readonly unknown[];
+        };
+        return (
+          current.features.includes(SolanaSignTransaction) &&
+          feature?.supportedTransactionVersions?.includes(1)
+        );
+      }
+
+      function checkAccount(chain: string) {
+        const current = wallet.accounts[0];
+        if (current?.address !== account.address || !supportsV1(current)) {
+          throw new Error(
+            "Wallet account or capabilities changed. Reconnect your wallet."
+          );
+        }
+        if (!current.chains.some((id) => id === chain)) {
+          throw new Error(
+            "The connected account does not support this network."
+          );
+        }
+        return current;
+      }
 
       const session: WalletSession = {
         account: walletAccount,
@@ -66,30 +87,18 @@ function createConnector(wallet: StandardWallet): WalletConnector {
             await feature.disconnect();
           }
         },
-        signTransaction: hasSignTx
+        signTransaction: supportsV1()
           ? async (transaction: Uint8Array, chain: string) => {
+              const current = checkAccount(chain);
               const feature = wallet.features[
                 SolanaSignTransaction
               ] as SolanaSignTransactionFeature[typeof SolanaSignTransaction];
               const [result] = await feature.signTransaction({
-                account,
+                account: current,
                 transaction,
                 chain: chain as `${string}:${string}`,
               });
               return new Uint8Array(result.signedTransaction);
-            }
-          : undefined,
-        sendTransaction: hasSendTx
-          ? async (transaction: Uint8Array, chain: string) => {
-              const feature = wallet.features[
-                SolanaSignAndSendTransaction
-              ] as SolanaSignAndSendTransactionFeature[typeof SolanaSignAndSendTransaction];
-              const [result] = await feature.signAndSendTransaction({
-                account,
-                transaction,
-                chain: chain as `${string}:${string}`,
-              });
-              return new Uint8Array(result.signature);
             }
           : undefined,
       };
