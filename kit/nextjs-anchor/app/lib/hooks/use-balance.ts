@@ -13,7 +13,9 @@ export function useBalance(address?: Address) {
   const { data, isLoading, error, mutate } = useSWR(
     address ? (["balance", cluster, address] as const) : null,
     async ([, , addr]) => {
-      const { value } = await client.rpc.getBalance(addr).send();
+      const { value } = await client.rpc
+        .getBalance(addr, { commitment: "confirmed" })
+        .send();
       return value;
     },
     { refreshInterval: 60_000, revalidateOnFocus: true }

@@ -2,6 +2,7 @@ import type { Address } from "@solana/kit";
 
 export type WalletAccount = {
   address: Address;
+  chains: readonly string[];
   publicKey: Uint8Array;
   label?: string;
 };
@@ -17,10 +18,6 @@ export type WalletSession = {
   connector: WalletConnectorMetadata;
   disconnect: () => Promise<void>;
   signTransaction?: (
-    transaction: Uint8Array,
-    chain: string
-  ) => Promise<Uint8Array>;
-  sendTransaction?: (
     transaction: Uint8Array,
     chain: string
   ) => Promise<Uint8Array>;

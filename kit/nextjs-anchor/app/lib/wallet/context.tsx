@@ -10,7 +10,7 @@ import {
   useRef,
   type PropsWithChildren,
 } from "react";
-import type { TransactionSigner } from "@solana/kit";
+import type { TransactionModifyingSigner } from "@solana/kit";
 import type { WalletConnector, WalletSession } from "./types";
 import { discoverWallets, watchWallets } from "./standard";
 import { createWalletSigner } from "./signer";
@@ -29,7 +29,7 @@ type WalletContextValue = {
   connectors: WalletConnector[];
   status: WalletStatus;
   wallet: WalletSession | undefined;
-  signer: TransactionSigner | undefined;
+  signer: TransactionModifyingSigner | undefined;
   error: unknown;
   connect: (connectorId: string) => Promise<void>;
   disconnect: () => Promise<void>;

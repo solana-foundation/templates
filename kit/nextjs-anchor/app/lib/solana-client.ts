@@ -1,5 +1,13 @@
-import { createEmptyClient } from "@solana/kit";
-import { rpc, rpcAirdrop } from "@solana/kit-plugin-rpc";
+import {
+  createClient,
+  extendClient,
+  type TransactionModifyingSigner,
+} from "@solana/kit";
+import {
+  solanaRpcConnection,
+  solanaRpc,
+  rpcAirdrop,
+} from "@solana/kit-plugin-rpc";
 
 export type ClusterMoniker = "devnet" | "testnet" | "mainnet" | "localnet";
 
@@ -24,19 +32,27 @@ const WS_URLS: Record<ClusterMoniker, string> = {
   localnet: "ws://localhost:8900",
 };
 
-export function getClusterUrl(cluster: ClusterMoniker) {
-  return CLUSTER_URLS[cluster];
+function connection(cluster: ClusterMoniker) {
+  return {
+    rpcUrl: CLUSTER_URLS[cluster],
+    rpcSubscriptionsUrl: WS_URLS[cluster],
+  };
 }
 
-export function getClusterWsConfig(cluster: ClusterMoniker) {
-  return cluster === "localnet" ? { url: WS_URLS[cluster] } : undefined;
+export function createTransactionClient(
+  cluster: ClusterMoniker,
+  payer: TransactionModifyingSigner
+) {
+  return createClient()
+    .use((client) => extendClient(client, { payer }))
+    .use(
+      solanaRpc({ ...connection(cluster), transactionConfig: { version: 1 } })
+    );
 }
 
 export function createSolanaClient(cluster: ClusterMoniker) {
-  const url = CLUSTER_URLS[cluster];
-  const wsUrl = WS_URLS[cluster];
-  return createEmptyClient()
-    .use(rpc(url, { url: wsUrl }))
+  return createClient()
+    .use(solanaRpcConnection(connection(cluster)))
     .use(rpcAirdrop());
 }
 
