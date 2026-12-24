@@ -112,6 +112,7 @@ export function QuoteCard() {
       })
       const why = refuseTransaction(transaction, user, quote, asked)
       if (why.length) throw new Error(`Not passed to the wallet: ${why.join('; ')}.`)
+      if (Date.now() >= held.expiresAt) return setExpired(true) // it ran out while the transaction was built
       const decoded = getTransactionDecoder().decode(getBase64Encoder().encode(transaction))
       const sent = await signAndSendTransactionWithSigners([connected.signer], decoded)
       setHeld(undefined)
