@@ -2,13 +2,17 @@ import { getAddMemoInstruction } from '@solana-program/memo'
 import {
   address,
   appendTransactionMessageInstruction,
+  assertIsTransactionWithinSizeLimit,
   compileTransaction,
   createTransactionMessage,
+  estimateResourceLimitsFactory,
+  fillTransactionMessageProvisoryResourceLimits,
   getBase58Decoder,
   getTransactionEncoder,
   pipe,
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
+  setTransactionMessageConfig,
 } from '@solana/kit'
 import {
   SolanaSignAndSendTransaction,
@@ -24,6 +28,18 @@ import { getWalletFeature, type SolanaWallet } from './wallet-store'
 
 /** The active connection, as {@link WalletState.connected} holds it. */
 type Connection = { account: WalletAccount; wallet: SolanaWallet }
+
+/** Check the feature used to submit, not another signing feature on the same wallet. */
+export function getMemoTransactionVersion({ account, wallet }: Connection): 0 | 1 | null {
+  if (!account.features.includes(SolanaSignAndSendTransaction)) return null
+  const feature = getWalletFeature<SolanaSignAndSendTransactionFeature[typeof SolanaSignAndSendTransaction]>(
+    wallet,
+    SolanaSignAndSendTransaction,
+  )
+  if (feature?.supportedTransactionVersions.includes(1)) return 1
+  if (feature?.supportedTransactionVersions.includes(0)) return 0
+  return null
+}
 
 function requireFeature<TFeature>(wallet: SolanaWallet, name: IdentifierString): TFeature {
   const feature = getWalletFeature<TFeature>(wallet, name)
@@ -66,25 +82,73 @@ export async function signMessage({ account, wallet }: Connection, message: stri
  * Swap `getAddMemoInstruction(...)` for any other program client's instruction and the rest is
  * unchanged.
  */
-export async function sendMemo({ account, wallet }: Connection, memo: string): Promise<string> {
+export async function sendMemo(
+  connection: Connection,
+  memo: string,
+  isCurrent: () => boolean = () => true,
+): Promise<string> {
+  const { account, wallet } = connection
+  const version = getMemoTransactionVersion(connection)
+  if (version === null) throw new Error(`${wallet.name} cannot send V0 or V1 transactions with this account.`)
+
+  function assertCurrentConnection(): void {
+    if (!isCurrent() || !wallet.accounts.includes(account)) {
+      throw new Error('The wallet connection changed. Try again with the selected account.')
+    }
+    if (!account.chains.includes(CHAIN) || !wallet.chains.includes(CHAIN)) {
+      throw new Error(`The connected account does not support ${CHAIN}.`)
+    }
+  }
+  assertCurrentConnection()
+
+  const { value: latestBlockhash } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
+
+  let message = pipe(
+    createTransactionMessage({ version }),
+    (message) => setTransactionMessageFeePayer(address(account.address), message),
+    (message) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, message),
+    (message) => appendTransactionMessageInstruction(getAddMemoInstruction({ memo }), message),
+  )
+
+  if (message.version === 1) {
+    const draft = fillTransactionMessageProvisoryResourceLimits({ ...message, version: 1 })
+    assertIsTransactionWithinSizeLimit(compileTransaction(draft))
+    const limits = await estimateResourceLimitsFactory({ rpc: client.rpc })(draft)
+    if (
+      !Number.isInteger(limits.computeUnitLimit) ||
+      limits.computeUnitLimit <= 0 ||
+      limits.computeUnitLimit > 1_400_000 ||
+      limits.loadedAccountsDataSizeLimit === undefined ||
+      !Number.isInteger(limits.loadedAccountsDataSizeLimit) ||
+      limits.loadedAccountsDataSizeLimit <= 0 ||
+      limits.loadedAccountsDataSizeLimit > 64 * 1024 * 1024
+    ) {
+      throw new Error('The RPC returned invalid transaction resource limits.')
+    }
+    message = setTransactionMessageConfig(
+      {
+        computeUnitLimit: Math.min(1_400_000, Math.ceil(limits.computeUnitLimit * 1.1)),
+        loadedAccountsDataSizeLimit: Math.ceil(limits.loadedAccountsDataSizeLimit / 32_768) * 32_768,
+      },
+      draft,
+    )
+  }
+
+  const transaction = compileTransaction(message)
+  assertIsTransactionWithinSizeLimit(transaction)
+  assertCurrentConnection()
   const feature = requireFeature<SolanaSignAndSendTransactionFeature[typeof SolanaSignAndSendTransaction]>(
     wallet,
     SolanaSignAndSendTransaction,
   )
-
-  const { value: latestBlockhash } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
-
-  const transaction = pipe(
-    createTransactionMessage({ version: 0 }),
-    (message) => setTransactionMessageFeePayer(address(account.address), message),
-    (message) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, message),
-    (message) => appendTransactionMessageInstruction(getAddMemoInstruction({ memo }), message),
-    compileTransaction,
-  )
+  if (!feature.supportedTransactionVersions.includes(version)) {
+    throw new Error('The wallet transaction capabilities changed. Try again.')
+  }
 
   const [output] = await feature.signAndSendTransaction({
     account,
     chain: CHAIN,
+    options: { commitment: 'confirmed' },
     // The wire format: the compiled message plus its signature slots, which the wallet fills in.
     transaction: new Uint8Array(getTransactionEncoder().encode(transaction)),
   })

@@ -1,7 +1,8 @@
 import { SeekerConnectWalletName } from '@solana-mobile/seeker-connect-wallet-standard'
 import { address, lamports } from '@solana/kit'
 
-import { trackBalance } from './balance'
+import { readBalance } from './balance'
+import { confirmTransaction } from './confirmation'
 import { formatError } from './format-error'
 import { registerMobileWalletAdapter } from './register-mwa'
 import { registerSeekerConnectWallet } from './register-seeker-connect'
@@ -45,6 +46,7 @@ function requireConnection(): NonNullable<WalletState['connected']> {
 
 /** Bumped whenever the connected account changes, so a result started for the previous one is dropped. */
 let accountGeneration = 0
+let memoConfirmation: AbortController | undefined
 
 /**
  * Runs one action and reports its lifecycle into the state the render pass reads.
@@ -59,8 +61,26 @@ async function run(name: ActionName, action: () => Promise<string | null>): Prom
   setAction(name, { error: null, isRunning: true, result: null })
   try {
     const result = await action()
+    if (!isCurrent()) return
+    let minContextSlot: bigint | undefined
+    if (name === 'send-memo' && result) {
+      // Keep the submitted signature visible even if confirmation cannot be verified.
+      setAction(name, { result })
+      const controller = new AbortController()
+      memoConfirmation = controller
+      try {
+        minContextSlot = await confirmTransaction(result, controller.signal)
+      } catch (cause) {
+        throw new Error('Transaction submitted. Check its signature before sending again. Confirmation failed', {
+          cause,
+        })
+      } finally {
+        if (memoConfirmation === controller) memoConfirmation = undefined
+      }
+    }
     if (isCurrent()) {
       setAction(name, { isRunning: false, result })
+      if (name === 'send-memo' || name === 'airdrop') refreshBalance(state.wallet.connected, minContextSlot)
     }
   } catch (error) {
     if (isCurrent()) {
@@ -69,45 +89,51 @@ async function run(name: ActionName, action: () => Promise<string | null>): Prom
   }
 }
 
-/** The stream feeding the balance, so aborting it closes the socket along with it. */
-let balanceWatch: AbortController | undefined
+let balanceRead: AbortController | undefined
 
-function watchBalance(connected: WalletState['connected']): void {
-  balanceWatch?.abort()
-  balanceWatch = undefined
+function refreshBalance(connected: WalletState['connected'], minContextSlot?: bigint): void {
+  balanceRead?.abort()
+  balanceRead = undefined
 
   if (!connected) {
     return
   }
 
   const controller = new AbortController()
-  balanceWatch = controller
+  balanceRead = controller
+  update({ balance: { ...state.balance, error: null } })
 
-  trackBalance({
+  readBalance({
     abortSignal: controller.signal,
     address: address(connected.account.address),
-    onBalance: (value) => update({ balance: { error: null, lamports: value } }),
-  }).catch((error: unknown) => {
-    // Aborting is how this loop is meant to end, so the rejection that raises is not a failure.
-    if (!controller.signal.aborted) {
-      update({ balance: { ...state.balance, error: formatError(error, 'Could not read the balance.') } })
-    }
+    minContextSlot,
   })
+    .then((value) => {
+      if (!controller.signal.aborted) update({ balance: { error: null, lamports: value } })
+    })
+    .catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        update({ balance: { ...state.balance, error: formatError(error, 'Could not read the balance.') } })
+      }
+    })
 }
 
 store.subscribe((wallet) => {
-  if (wallet.connected?.account.address === state.wallet.connected?.account.address) {
+  const sameAddress = wallet.connected?.account.address === state.wallet.connected?.account.address
+  const sameWallet = wallet.connected?.wallet === state.wallet.connected?.wallet
+  // Wallets can publish a fresh account object without changing the active address.
+  if (sameWallet && sameAddress) {
     update({ wallet })
     return
   }
-  // A different account means a different balance, and a stale set of results from the old one.
   accountGeneration++
+  memoConfirmation?.abort()
   update({
     actions: { ...state.actions, airdrop: IDLE, 'send-memo': IDLE, 'sign-message': IDLE },
-    balance: { error: null, lamports: null },
+    balance: sameAddress ? state.balance : { error: null, lamports: null },
     wallet,
   })
-  watchBalance(wallet.connected)
+  refreshBalance(wallet.connected)
 })
 
 function connectTo(wallet: SolanaWallet): Promise<void> {
@@ -143,8 +169,7 @@ elements.disconnect.addEventListener('click', () => {
 elements.airdrop.addEventListener('click', () => {
   void run('airdrop', async () => {
     const { account } = requireConnection()
-    // Resolves once the airdrop has confirmed, so the balance above has already followed along by
-    // the time this returns.
+    // Only a confirmed airdrop triggers the subsequent balance refresh.
     return (await client.airdrop(address(account.address), ONE_SOL)) ?? null
   })
 })
@@ -157,7 +182,15 @@ elements.signMessage.addEventListener('click', () => {
 })
 
 elements.sendMemo.addEventListener('click', () => {
-  void run('send-memo', () => sendMemo(requireConnection(), elements.sendMemoInput.value))
+  void run('send-memo', () => {
+    const connection = requireConnection()
+    const generation = accountGeneration
+    return sendMemo(connection, elements.sendMemoInput.value, () => {
+      if (generation !== accountGeneration) return false
+      const current = store.getState().connected
+      return current?.wallet === connection.wallet && current.account === connection.account
+    })
+  })
 })
 
 // The buttons next to a text input follow what is typed, so a keystroke is a render too.

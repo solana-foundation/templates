@@ -37,8 +37,9 @@ framework's job and which parts are not.
 - Reconnect silently to the wallet used last time, without flashing a signed-out state first.
 - Follow the connected wallet's own `change` events, so switching accounts or revoking access in the
   wallet is reflected here rather than leaving a stale address on screen.
-- Read the connected account balance, seeded by an RPC call and kept current by an account
-  subscription.
+- Read the connected account balance once over HTTP when connecting or changing accounts, and
+  refresh it after a confirmed memo transaction or airdrop. Balance reads do not use subscriptions,
+  periodic polling or automatic retries. A failed read remains visible until the next refresh.
 - Fund an empty account, offered only while the balance is zero. The RPC airdrop sits next to a link
   to the web faucet, because the RPC one is rate limited and returns an error far more often than it
   succeeds.
@@ -77,7 +78,7 @@ Devnet works with no configuration. To change anything, copy `.env.example` to `
 | [`register-seeker-connect.ts`](src/register-seeker-connect.ts) | Puts Seeker Connect into the same registry                      |
 | [`wallet-store.ts`](src/wallet-store.ts)                       | Wallet discovery and the connection lifecycle                   |
 | [`wallet-actions.ts`](src/wallet-actions.ts)                   | Signing a message, and building and submitting a transaction    |
-| [`balance.ts`](src/balance.ts)                                 | The balance: one read, then an account subscription             |
+| [`balance.ts`](src/balance.ts)                                 | One cancellable HTTP balance read                               |
 | [`view.ts`](src/view.ts)                                       | `render(state)` — state in, DOM out                             |
 | [`main.ts`](src/main.ts)                                       | Wires the store to the view and the view to the wallet actions  |
 | `format-*.ts`                                                  | Turning an address, an error and a lamport balance into strings |
@@ -105,7 +106,7 @@ buttons were built for and skips the rebuild when that has not changed. Each but
 wallet's name in `data-wallet`, and a single delegated listener on the container reads it back — so
 rebuilding cannot leak listeners the way attaching one per button would.
 
-**Mutation state.** The `run` function in [`main.ts`](src/main.ts) is eight lines: flip a flag,
+**Mutation state.** The `run` function in [`main.ts`](src/main.ts) manages each action: flip a flag,
 await, keep the result or the error, render. Every button shares it.
 
 ### Kit's plugins are not a framework
@@ -142,27 +143,29 @@ cast live.
 
 ### Sending a transaction
 
-Kit does everything up to the wire format — the instruction from a program client, the fee payer,
-the blockhash lifetime, the compile — and `solana:signAndSendTransaction` takes it from there:
+[`sendMemo`](src/wallet-actions.ts) checks the connected account and the sending feature's
+`supportedTransactionVersions`. It prefers V1 and retains V0 for wallets that advertise only V0.
+The send button shows the selected version. A wallet supporting neither version cannot send a memo.
 
-```ts
-const transaction = pipe(
-  createTransactionMessage({ version: 0 }),
-  (message) => setTransactionMessageFeePayer(address(account.address), message),
-  (message) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, message),
-  (message) => appendTransactionMessageInstruction(getAddMemoInstruction({ memo }), message),
-  compileTransaction,
-)
+For V1, Kit simulates the unsigned transaction over base64 to estimate both compute units and loaded
+account data. The compute budget includes 10% headroom, capped at 1,400,000 units, and the data budget
+is rounded up to a 32 KiB page. Failed simulation or missing limits stops before a wallet prompt;
+it does not silently retry using V0. Both paths check the transaction's version-specific size limit.
 
-const [{ signature }] = await feature.signAndSendTransaction({
-  account,
-  chain: 'solana:devnet',
-  transaction: new Uint8Array(getTransactionEncoder().encode(transaction)),
-})
-```
+The wallet still receives its original account object and compiled bytes through
+`solana:signAndSendTransaction`. Preparation checks the active connection again before requesting
+approval, so changing accounts while the RPC is responding does not open a stale signing request.
+The send request asks the wallet for confirmed commitment. The app also waits for confirmation using
+a temporary signature subscription and one status lookup for an already-confirmed transaction. It
+then reads the balance once with the confirmed slot as `minContextSlot`, so an older RPC snapshot
+cannot be displayed as the updated balance. Confirmation times out after 60 seconds; if it fails,
+the submitted signature stays visible and the app does not resend or refresh the balance.
+Seeker Connect's web adapter currently advertises only legacy/V0; its underlying wallet must not be
+assumed to support V1 through that adapter.
 
-No signer abstraction appears in between, because the feature takes bytes. Swap the instruction for
-any other program client's and the rest is unchanged.
+Run `npm run ci` for lint, formatting, build and transaction regression tests. Manual devnet checks
+should cover a V1 wallet, a V0-only wallet, rejection and an account change during preparation. Verify
+the successful transaction's version on-chain rather than relying only on the displayed button.
 
 ## Networks
 

@@ -5,6 +5,7 @@ import type { Lamports } from '@solana/kit'
 import { CLUSTER_LABEL, getExplorerUrl, getFaucetUrl } from './cluster'
 import { formatAddress } from './format-address'
 import { formatSol } from './format-sol'
+import { getMemoTransactionVersion } from './wallet-actions'
 import type { SolanaWallet, WalletState } from './wallet-store'
 
 /** Every action the interface can run. The names double as element id prefixes in `index.html`. */
@@ -200,8 +201,19 @@ export function render(state: AppState): void {
   setText(elements.signMessageError, actions['sign-message'].error)
 
   // Send a transaction
-  elements.sendMemo.disabled = actions['send-memo'].isRunning || elements.sendMemoInput.value.length === 0
-  elements.sendMemo.textContent = actions['send-memo'].isRunning ? 'Sending…' : 'Send memo'
+  const memoVersion = getMemoTransactionVersion(connected)
+  elements.sendMemo.disabled =
+    actions['send-memo'].isRunning || elements.sendMemoInput.value.length === 0 || memoVersion === null
+  elements.sendMemo.textContent = actions['send-memo'].isRunning
+    ? 'Sending…'
+    : memoVersion === null
+      ? 'Memo unavailable'
+      : `Send memo (V${memoVersion})`
   setSignature(elements.sendMemoResult, elements.sendMemoSignature, actions['send-memo'].result)
-  setText(elements.sendMemoError, actions['send-memo'].error)
+  setText(
+    elements.sendMemoError,
+    memoVersion === null
+      ? 'This account needs solana:signAndSendTransaction with V0 or V1 support to send a memo.'
+      : actions['send-memo'].error,
+  )
 }
