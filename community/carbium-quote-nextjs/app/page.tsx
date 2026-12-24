@@ -14,8 +14,8 @@ export default async function Home() {
         </span>
       </div>
       <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-        Get a quote and its route through Carbium. The app builds one unsigned transaction and checks it against the
-        quote. Your wallet signs and sends it.
+        Get a quote and its route through Carbium. The app builds one unsigned transaction, checks its signer and
+        amounts and simulates it on a second RPC. Your wallet signs and sends it.
       </p>
       <div className="mt-8 grid items-start gap-4 sm:grid-cols-2">
         <QuoteCard />

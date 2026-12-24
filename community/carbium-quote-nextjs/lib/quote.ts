@@ -20,9 +20,15 @@ export type Quote = Pick<
 export const refuseQuote = (quote: Quote, asked: Asked): string[] => quoteRefusals(quote, asked)
 
 /**
- * Why this transaction must not be signed: the quote is not the one asked for, or the transaction does more than the
- * quote, such as another signer, an added instruction, more input or a lower minimum. The bytes do not show who owns the
- * account that receives the output: the wallet's own preview does.
+ * Why this transaction must not be signed, read from its bytes. swapRefusals decodes them and gives a reason unless:
+ *  1. your wallet is the only signer and pays the network fee;
+ *  2. every instruction is a compute budget setting (the priority fee under a cap), an idempotent create of a token account
+ *     for your wallet, or the one Carbium Router instruction, which comes last;
+ *  3. the router instruction carries exactly the quote's input amount, a minimum output no lower than the quote's, and no
+ *     integrator fee. The router's own fee is not checked: the minimum output bounds it.
+ * These are numbers and shapes. The bytes do not show which token accounts, and so which mints, the router takes from and
+ * pays to: app/api/swap/route.ts checks that with a simulation, and the wallet's own preview shows it again.
+ * Source: https://github.com/carbium-sh/carbium-js/blob/sdk-v0.2.8/packages/sdk/src/swap-check.ts
  */
 export const refuseTransaction = (transaction: string, user: string, quote: Quote, asked: Asked): string[] => [
   ...refuseQuote(quote, asked),

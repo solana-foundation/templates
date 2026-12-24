@@ -77,8 +77,8 @@ importers:
   community/carbium-quote-nextjs:
     dependencies:
       '@carbium/sdk':
-        specifier: ^0.2.6
-        version: 0.2.6(ws@8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6))
+        specifier: 0.2.8
+        version: 0.2.8(ws@8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6))
       '@solana/kit':
         specifier: ^8.6.0
         version: 8.6.0(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)
@@ -2679,8 +2679,8 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@carbium/sdk@0.2.6':
-    resolution: {integrity: sha512-8rKKYGwNjsWP/bBMdJbYEem7VsHpngqza8JqLQOjR4Q5751b8KOEbcMVvQxl3MORWsdLk6IZ+ultu613AMNH+g==}
+  '@carbium/sdk@0.2.8':
+    resolution: {integrity: sha512-JSFSvUDQqNou00rD5VbN7HCNPlproWsvaLB62MdOTMIQhz4vJOORIRbjEo4hF2Yle8/JGY5VnEoyu5lrUWnyZg==}
     engines: {node: '>=22.12'}
     peerDependencies:
       '@triton-one/yellowstone-grpc': '>=10.0.0 <11'
@@ -18937,7 +18937,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@carbium/sdk@0.2.6(ws@8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
+  '@carbium/sdk@0.2.8(ws@8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
     optionalDependencies:
       ws: 8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 

@@ -1,5 +1,5 @@
 // The only module that reads CARBIUM_KEY. 'server-only' fails the build if a client component imports it, so the key
-// stays on the server: the page calls the three routes in app/api, and only they call Carbium.
+// stays on the server: the page calls the three routes in app/api, and only they call Carbium with it.
 import 'server-only'
 import { createCarbium, isCarbiumError, type Carbium } from '@carbium/sdk'
 import { isAddress } from '@solana/kit'
@@ -21,6 +21,13 @@ export class Refusal extends Error {
 
 export function address(value: unknown, name: string): string {
   if (typeof value !== 'string' || !isAddress(value)) throw new Refusal(400, `${name} must be a Solana address`)
+  return value
+}
+
+export function baseUnits(value: unknown, name: string): string {
+  if (typeof value !== 'string' || !/^[1-9]\d{0,19}$/.test(value)) {
+    throw new Refusal(400, `${name} must be base units, as a decimal string`)
+  }
   return value
 }
 

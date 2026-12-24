@@ -1,6 +1,7 @@
 // What a wallet holds: SOL and its tokens from one DAS getAssetsByOwner call, USD values from one prices call.
 import type { NextRequest } from 'next/server'
 import { address, answer, carbium, hasKey, Refusal } from '@/lib/carbium'
+import { limit } from '@/lib/limit'
 import { TOKENS } from '@/lib/quote'
 
 const PAGE = 1000 // the most assets one call returns
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
     if ([...query.keys()].some((name) => name !== 'owner')) throw new Refusal(400, 'the only parameter is owner')
     const ownerAddress = address(query.get('owner'), 'owner')
     if (!hasKey()) throw new Refusal(401, 'Holdings need a Carbium key: set CARBIUM_KEY on the server.')
+    limit(request, 'portfolio')
 
     const list = await carbium().das.getAssetsByOwner({
       ownerAddress,

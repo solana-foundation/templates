@@ -108,7 +108,14 @@ export function QuoteCard() {
     setError(undefined)
     try {
       const { transaction } = await api<{ transaction: string }>('/api/swap', {
-        body: { quoteId: quote.quoteId, userPubkey: user },
+        body: {
+          quoteId: quote.quoteId,
+          userPubkey: user,
+          inputMint: quote.inputMint,
+          outputMint: quote.outputMint,
+          srcAmountIn: quote.srcAmountIn,
+          minAmountOut: quote.minAmountOut,
+        },
       })
       const why = refuseTransaction(transaction, user, quote, asked)
       if (why.length) throw new Error(`Not passed to the wallet: ${why.join('; ')}.`)
@@ -182,7 +189,7 @@ export function QuoteCard() {
               onClick={reviewInWallet}
               className={primaryButton}
             >
-              {sending ? 'Waiting for your wallet...' : 'Review in my wallet'}
+              {sending ? 'Checking, then your wallet opens...' : 'Review in my wallet'}
             </button>
             <p className="text-xs text-muted">
               {stale
