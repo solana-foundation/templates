@@ -120,7 +120,8 @@ lines that are easy to get subtly wrong:
   that serves its socket somewhere else.
 - `rpcAirdrop` installs `client.airdrop(address, amount)`, which waits on a signature subscription
   instead of polling `getSignatureStatuses`, so it resolves the moment the airdrop lands and returns
-  the signature. It is also typed to refuse a mainnet RPC, which has no faucet to ask.
+  the signature. The app uses that signature to get the confirmed slot and passes it as
+  `minContextSlot` to the balance read. The plugin also refuses a mainnet RPC at the type level.
 
 What this template does _not_ take is `@solana/kit-plugin-wallet`. That plugin is framework-agnostic
 too, and it would replace most of [`wallet-store.ts`](src/wallet-store.ts) — but it hands the wallet

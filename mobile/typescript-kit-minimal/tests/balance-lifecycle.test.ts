@@ -171,6 +171,42 @@ describe('event-driven balance reads', () => {
     expect(displayed().balance.lamports).toBe(90n)
   })
 
+  it('prevents a lagging RPC from showing zero after a confirmed airdrop', async () => {
+    app.read.mockImplementation(async ({ minContextSlot }) => lamports(minContextSlot === 456n ? 1_000_000_000n : 0n))
+    app.confirm.mockResolvedValueOnce(456n)
+    emit(connection())
+    await vi.advanceTimersByTimeAsync(0)
+    expect(displayed().balance.lamports).toBe(0n)
+
+    app.handlers.airdrop()
+    await vi.advanceTimersByTimeAsync(300_000)
+    expect(displayed().balance.lamports).toBe(1_000_000_000n)
+    expect(app.confirm).toHaveBeenCalledWith('airdrop-signature', expect.any(AbortSignal))
+    expect(app.read).toHaveBeenCalledTimes(2)
+    expect(app.airdrop).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not refresh without an airdrop signature', async () => {
+    app.airdrop.mockResolvedValueOnce(undefined)
+    emit(connection())
+    app.handlers.airdrop()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(displayed().actions.airdrop.error).toContain('No airdrop signature')
+    expect(app.confirm).not.toHaveBeenCalled()
+    expect(app.read).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the airdrop signature without retrying when the slot lookup fails', async () => {
+    app.confirm.mockRejectedValueOnce(new Error('HTTP 429'))
+    emit(connection())
+    app.handlers.airdrop()
+    await vi.advanceTimersByTimeAsync(300_000)
+    expect(displayed().actions.airdrop).toMatchObject({ result: 'airdrop-signature', isRunning: false })
+    expect(displayed().actions.airdrop.error).toContain('HTTP 429')
+    expect(app.airdrop).toHaveBeenCalledTimes(1)
+    expect(app.read).toHaveBeenCalledTimes(1)
+  })
+
   it('invalidates a pending memo even when the wallet restores the original account object', async () => {
     const current = connection()
     emit(current)

@@ -44,9 +44,8 @@ function requireConnection(): NonNullable<WalletState['connected']> {
   return connected
 }
 
-/** Bumped whenever the connected account changes, so a result started for the previous one is dropped. */
-let accountGeneration = 0
-let memoConfirmation: AbortController | undefined
+/** Cancel pending confirmations and discard late results when the connected account changes. */
+let accountLifetime = new AbortController()
 
 /**
  * Runs one action and reports its lifecycle into the state the render pass reads.
@@ -56,31 +55,30 @@ let memoConfirmation: AbortController | undefined
  * the one action that changes the account itself, so it always reports.
  */
 async function run(name: ActionName, action: () => Promise<string | null>): Promise<void> {
-  const generation = accountGeneration
-  const isCurrent = () => name === 'connect' || generation === accountGeneration
+  const { signal } = accountLifetime
+  const isCurrent = () => name === 'connect' || !signal.aborted
   setAction(name, { error: null, isRunning: true, result: null })
   try {
     const result = await action()
     if (!isCurrent()) return
     let minContextSlot: bigint | undefined
-    if (name === 'send-memo' && result) {
+    if ((name === 'send-memo' || name === 'airdrop') && result) {
       // Keep the submitted signature visible even if confirmation cannot be verified.
       setAction(name, { result })
-      const controller = new AbortController()
-      memoConfirmation = controller
       try {
-        minContextSlot = await confirmTransaction(result, controller.signal)
+        minContextSlot = await confirmTransaction(result, signal)
       } catch (cause) {
+        if (name === 'airdrop') {
+          throw new Error('Airdrop confirmed, but could not verify the slot to refresh the balance.', { cause })
+        }
         throw new Error('Transaction submitted. Check its signature before sending again. Confirmation failed', {
           cause,
         })
-      } finally {
-        if (memoConfirmation === controller) memoConfirmation = undefined
       }
     }
     if (isCurrent()) {
       setAction(name, { isRunning: false, result })
-      if (name === 'send-memo' || name === 'airdrop') refreshBalance(state.wallet.connected, minContextSlot)
+      if (minContextSlot !== undefined) refreshBalance(state.wallet.connected, minContextSlot)
     }
   } catch (error) {
     if (isCurrent()) {
@@ -126,8 +124,8 @@ store.subscribe((wallet) => {
     update({ wallet })
     return
   }
-  accountGeneration++
-  memoConfirmation?.abort()
+  accountLifetime.abort()
+  accountLifetime = new AbortController()
   update({
     actions: { ...state.actions, airdrop: IDLE, 'send-memo': IDLE, 'sign-message': IDLE },
     balance: sameAddress ? state.balance : { error: null, lamports: null },
@@ -169,8 +167,9 @@ elements.disconnect.addEventListener('click', () => {
 elements.airdrop.addEventListener('click', () => {
   void run('airdrop', async () => {
     const { account } = requireConnection()
-    // Only a confirmed airdrop triggers the subsequent balance refresh.
-    return (await client.airdrop(address(account.address), ONE_SOL)) ?? null
+    const signature = await client.airdrop(address(account.address), ONE_SOL, accountLifetime.signal)
+    if (!signature) throw new Error('No airdrop signature returned. Check your balance before trying again.')
+    return signature
   })
 })
 
@@ -184,9 +183,9 @@ elements.signMessage.addEventListener('click', () => {
 elements.sendMemo.addEventListener('click', () => {
   void run('send-memo', () => {
     const connection = requireConnection()
-    const generation = accountGeneration
+    const { signal } = accountLifetime
     return sendMemo(connection, elements.sendMemoInput.value, () => {
-      if (generation !== accountGeneration) return false
+      if (signal.aborted) return false
       const current = store.getState().connected
       return current?.wallet === connection.wallet && current.account === connection.account
     })
