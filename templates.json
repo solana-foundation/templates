@@ -474,6 +474,28 @@
     "path": "community",
     "templates": [
       {
+        "description": "Next.js app: a Carbium quote and its route, then an unsigned transaction your wallet signs",
+        "id": "gh:solana-foundation/templates/community/carbium-quote-nextjs",
+        "image": "community/carbium-quote-nextjs/og-image.png",
+        "keywords": [
+          "solana",
+          "kit",
+          "nextjs",
+          "react",
+          "typescript",
+          "tailwind",
+          "quote",
+          "router",
+          "das",
+          "wallet-standard",
+          "carbium"
+        ],
+        "name": "carbium-quote-nextjs",
+        "path": "community/carbium-quote-nextjs",
+        "displayName": "Carbium Quote (Next.js)",
+        "usecase": "DeFi"
+      },
+      {
         "description": "Next.js store template using @solana-commerce/headless and @solana/kit",
         "id": "gh:solana-foundation/templates/community/commerce-kit-store",
         "image": "community/commerce-kit-store/og-image.png",

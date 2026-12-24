@@ -214,6 +214,14 @@ Templates using @solana/web3.js v3 and @solana/wallet-adapter
 
 Templates maintained by the Solana community
 
+### [carbium-quote-nextjs](community/carbium-quote-nextjs)
+
+`gh:solana-foundation/templates/community/carbium-quote-nextjs`
+
+> Next.js app: a Carbium quote and its route, then an unsigned transaction your wallet signs
+
+`solana` `kit` `nextjs` `react` `typescript` `tailwind` `quote` `router` `das` `wallet-standard` `carbium`
+
 ### [commerce-kit-store](community/commerce-kit-store)
 
 `gh:solana-foundation/templates/community/commerce-kit-store`

@@ -1,0 +1,5 @@
+.next
+next-env.d.ts
+node_modules
+pnpm-lock.yaml
+package-lock.json
