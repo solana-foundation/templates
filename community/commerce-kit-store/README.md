@@ -65,7 +65,7 @@ The public Solana RPC endpoints determine the wallet network when the cluster is
 
 ### Transaction Versions
 
-The store uses Commerce Kit's `verifyPayment` for payment verification. Its RPC request is adapted to read V1 transactions as well as legacy and V0 transactions. A Solana Pay transfer QR does not choose the transaction version: the scanning wallet constructs and signs the payment.
+The store verifies actual USDC receipts with `verifyUsdcPayment` in `src/lib/verify-payment.mjs`. Transaction queries support V1 as well as legacy and V0 transactions. A Solana Pay transfer QR does not choose the transaction version: the scanning wallet constructs and signs the payment.
 
 The checkout's **Pay with connected wallet** action builds and sends V1 transactions. It requires a wallet advertising V1 support, checks USDC and SOL balances, and creates the merchant's associated token account if necessary. Connecting a wallet alone never sends a payment. QR checkout remains an alternative whose transaction version is selected by the scanning wallet.
 
@@ -83,6 +83,7 @@ The SDK's structured failure information allows another attempt when sending nev
 | ------------------------------------------------------ | -------------------------------------------------------- |
 | `src/hooks/use-headless-checkout.ts`                   | Main payment hook - QR generation, polling, verification |
 | `src/hooks/use-wallet-payment.ts`                      | Connected-wallet V1 payment and retry protection         |
+| `src/lib/verify-payment.mjs`                           | Reference validation and merchant USDC receipt checks    |
 | `src/lib/prepare-wallet-payment.ts`                    | Balance checks and checked USDC transfer instructions    |
 | `src/components/checkout/headless-checkout-dialog.tsx` | Payment UI component                                     |
 | `src/store/components/cart-drawer.tsx`                 | Cart with checkout integration                           |
@@ -97,7 +98,7 @@ const reference = await getAddressFromPublicKey(referenceKeyPair.publicKey)
 // 2. Create Solana Pay request with QR code
 const { url, qr } = await createSolanaPayRequest({
   recipient: address(MERCHANT_WALLET),
-  amount: BigInt(amountInMinorUnits),
+  amount: usdcMinorUnits(totalAmount) * 1_000n,
   splToken: address(USDC_MINT),
   reference: reference, // This is how we track the payment
 })
@@ -105,8 +106,23 @@ const { url, qr } = await createSolanaPayRequest({
 // 3. Poll for transactions containing our reference
 const signatures = await rpc.getSignaturesForAddress(reference).send()
 
-// 4. Verify the payment on-chain, including V1 transactions
-const result = await verifyPayment(getCommerceVerificationRpc(rpc), signature, expectedMinorUnits, recipient, mint)
+// 4. Verify each candidate's receipt, including V1 transactions
+const result = await verifyUsdcPayment(
+  () =>
+    rpc
+      .getTransaction(signature, {
+        encoding: 'jsonParsed',
+        commitment: 'confirmed',
+        maxSupportedTransactionVersion: 1,
+      })
+      .send(),
+  {
+    amount: usdcMinorUnits(totalAmount), // USDC has six decimal places
+    recipient: MERCHANT_WALLET,
+    mint: USDC_MINT,
+    reference,
+  },
+)
 ```
 
 ### Dependencies
@@ -120,7 +136,9 @@ const result = await verifyPayment(getCommerceVerificationRpc(rpc), signature, e
 | `@solana/react`             | React client provider and hooks         |
 | `@solana-program/token`     | Checked token transfer and ATA creation |
 
-Payment verification remains in `@solana-commerce/headless`. The adapter in `src/lib/commerce-rpc.ts` only raises the supported transaction-version limit to V1.
+Commerce Kit creates payment requests and QR codes. The template's receipt verifier requires a successful transaction containing the checkout reference and a net increase of at least the expected USDC amount across the merchant's token accounts. It uses exact integer arithmetic and accounts for newly created and closed token accounts. A timestamp or an existing balance alone does not confirm payment.
+
+The checkout searches older candidates and additional pages when a transaction does not match or is not yet indexed. RPC failures retry with backoff. Once a receipt is verified, errors in `onPaymentFound` or `onPaymentVerified` are logged without undoing confirmation or retrying those callbacks. Applications should handle their own fulfillment failures separately.
 
 ## Validation
 

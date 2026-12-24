@@ -7,7 +7,7 @@ export default defineConfig({
     conditions: ['browser'],
   },
   test: {
-    include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
+    include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx', 'tests/**/*.test.mjs'],
     server: { deps: { inline: [/@solana\//] } },
   },
 })
