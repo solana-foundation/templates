@@ -12,7 +12,7 @@ function keyAddress(file: string) {
 vi.mock('child_process', () => ({
   execSync: (command: string, options?: { cwd: string }) => {
     if (command.startsWith('solana address -k ')) return keyAddress(command.slice('solana address -k '.length))
-    if (command === 'anchor build') {
+    if (command === 'anchor build --arch v3') {
       commands.builds.push(readFileSync(path.join(options!.cwd, 'Anchor.toml'), 'utf8'))
       return ''
     }
@@ -32,7 +32,7 @@ vi.mock('../anchor/lib/wallet-manager', async (importOriginal) => ({
 import { generateGillWallet } from '../anchor/lib/wallet-manager'
 import { deployGillProgram } from '../anchor/lib/program-manager'
 import { checkGillProgramIdConsistency, getGillAnchorProgramId } from '../anchor/lib/build-coordinator'
-import { getGillCurrentProgramId } from '../anchor/lib/file-manager'
+import { getGillCurrentProgramId, updateGillAnchorConfig } from '../anchor/lib/file-manager'
 
 const directories: string[] = []
 beforeEach(() => {
@@ -87,6 +87,7 @@ test.each(['devnet', 'testnet', 'mainnet'] as KitNetwork[])(
     expect(commands.deployments).toHaveLength(1)
     for (const toml of [...commands.builds, ...commands.deployments]) {
       expect(toml).toContain(`[programs.${network}]\nsolana_distributor = "${result.programId}"`)
+      expect(toml).toContain(`[programs.localnet]\nsolana_distributor = "${result.programId}"`)
     }
   },
 )
@@ -123,11 +124,27 @@ test.each(['devnet', 'testnet', 'mainnet'] as KitNetwork[])(
     })
     expect(result).toMatchObject({ success: true, programId: wallet.address })
     expect(readFileSync(keyFile, 'utf8')).toBe(previousKey)
+    expect(readFileSync(path.join(directory, 'Anchor.toml'), 'utf8')).toContain(
+      `[programs.localnet]\nsolana_distributor = "${wallet.address}"`,
+    )
     expect(checkGillProgramIdConsistency({ workingDir: directory, network }).consistent).toBe(true)
     for (const selected of Object.keys(ids) as KitNetwork[]) {
       expect(getGillAnchorProgramId({ workingDir: directory, network: selected })).toBe(
         selected === network ? wallet.address : ids[selected],
       )
+    }
+  },
+)
+
+test.each(['devnet', 'testnet', 'mainnet'] as KitNetwork[])(
+  'setup keeps the %s build identity and localnet mapping aligned without changing other networks',
+  async (network) => {
+    const { directory, wallet, ids } = await workspace()
+    updateGillAnchorConfig(wallet, ids[network], { workingDir: directory, network })
+    const toml = readFileSync(path.join(directory, 'Anchor.toml'), 'utf8')
+    expect(toml).toContain(`[programs.localnet]\nsolana_distributor = "${ids[network]}"`)
+    for (const selected of Object.keys(ids) as KitNetwork[]) {
+      expect(getGillAnchorProgramId({ workingDir: directory, network: selected })).toBe(ids[selected])
     }
   },
 )

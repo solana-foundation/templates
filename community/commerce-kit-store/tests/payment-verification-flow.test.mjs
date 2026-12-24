@@ -7,7 +7,7 @@ import { useHeadlessCheckout } from '../src/hooks/use-headless-checkout'
 const React = { act }
 const recipient = '11111111111111111111111111111112'
 const reference = '11111111111111111111111111111114'
-const mint = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+const mint = process.env.NEXT_PUBLIC_USDC_MINT || 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 const paid = '1'.repeat(64)
 const junk = '1'.repeat(63) + '2'
 let lookup, fetchTransaction, createQr, found, verified, root, latest, mounted
@@ -100,6 +100,21 @@ test('confirms a valid receipt once and stops polling', async () => {
   })
   await tick(10_000)
   assert.equal(lookup.mock.calls.length, 1)
+})
+
+test('uses the configured mint for the QR and ignores a receipt in another mint', async () => {
+  const other = transaction()
+  for (const balance of [...other.meta.preTokenBalances, ...other.meta.postTokenBalances]) {
+    balance.mint = '11111111111111111111111111111113'
+  }
+  fetchTransaction.mockResolvedValueOnce(other)
+  await open()
+  assert.equal(createQr.mock.calls[0][0].splToken, mint)
+  assert.equal(latest.status, 'pending')
+  assert.equal(verified.mock.calls.length, 0)
+  await tick()
+  assert.equal(latest.status, 'confirmed')
+  assert.equal(verified.mock.calls.length, 1)
 })
 
 test.each([

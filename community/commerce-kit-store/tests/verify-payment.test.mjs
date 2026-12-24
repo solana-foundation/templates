@@ -154,12 +154,15 @@ for (const phase of ['preTokenBalances', 'postTokenBalances']) {
     assert.equal(verified(tx), false)
   })
 }
-for (const amount of ['invalid', '-1']) {
-  test(`rejects invalid token balance ${amount}`, () => {
-    const tx = transaction()
-    tx.meta.postTokenBalances[0].uiTokenAmount.amount = amount
-    assert.equal(verified(tx), false)
-  })
+for (const phase of ['preTokenBalances', 'postTokenBalances']) {
+  test.each(['', ' ', 'invalid', '-1', '+6000000', '0x600000', '6000000 ', 6000000, false])(
+    `rejects invalid ${phase} amount %j`,
+    (amount) => {
+      const tx = transaction()
+      tx.meta[phase][0].uiTokenAmount.amount = amount
+      assert.equal(verifyUsdcReceipt(tx, expected).error, 'Payment token balances could not be verified')
+    },
+  )
 }
 for (const amount of [0n, -1n]) {
   test(`rejects nonpositive expected minor units ${amount}`, () => {

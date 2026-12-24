@@ -28,9 +28,11 @@ export function verifyUsdcReceipt(transaction, expected) {
         if (balance.mint !== expected.mint) return sum
         if (!balance.owner) throw new Error('Payment token owner is unavailable')
         if (balance.owner !== expected.recipient) return sum
-        const amount = BigInt(balance.uiTokenAmount.amount)
-        if (amount < 0n) throw new Error('Payment token balance is invalid')
-        return sum + amount
+        const amount = balance.uiTokenAmount.amount
+        if (typeof amount !== 'string' || !/^[0-9]+$/.test(amount)) {
+          throw new Error('Payment token balance is invalid')
+        }
+        return sum + BigInt(amount)
       }, 0n)
 
     // Sum all merchant accounts on each side, including accounts closed by this transaction.

@@ -71,6 +71,7 @@ export function HeadlessCheckoutDialog({
   const isUnavailable = status === 'unavailable'
   const isGenerating = status === 'generating'
   const isFailed = status === 'failed'
+  const showQr = !walletPayment.busy && !walletPayment.submitted
   const cannotClose = walletPayment.busy || (walletPayment.submitted && !isConfirmed)
   const close = () => {
     if (!cannotClose) onClose()
@@ -84,6 +85,7 @@ export function HeadlessCheckoutDialog({
 
   const getDescription = () => {
     if (isConfirmed) return 'Your payment has been confirmed successfully'
+    if (isPending && !showQr) return 'Waiting for your wallet payment to be confirmed...'
     if (isPending) return 'Pay with your connected wallet or scan the QR code'
     if (isVerifying) return 'Verifying your payment on-chain...'
     if (isUnavailable) return 'Reconnecting to the payment network...'
@@ -193,15 +195,19 @@ export function HeadlessCheckoutDialog({
                       {walletPayment.error}
                     </p>
                   )}
-                  <div className="p-4 bg-white rounded-lg border">
-                    <div
-                      className="w-64 h-64 [&>svg]:w-full [&>svg]:h-full"
-                      dangerouslySetInnerHTML={{ __html: paymentRequest.qr }}
-                    />
-                  </div>
+                  {showQr && (
+                    <div className="p-4 bg-white rounded-lg border">
+                      <div
+                        className="w-64 h-64 [&>svg]:w-full [&>svg]:h-full"
+                        dangerouslySetInnerHTML={{ __html: paymentRequest.qr }}
+                      />
+                    </div>
+                  )}
                   <div className="text-center">
                     <p className="text-2xl font-bold">${amount.toFixed(2)} USDC</p>
-                    {isPending && <p className="text-sm text-muted-foreground mt-1">Waiting for payment...</p>}
+                    {isPending && showQr && (
+                      <p className="text-sm text-muted-foreground mt-1">Waiting for payment...</p>
+                    )}
                     {isUnavailable && <p className="text-sm text-muted-foreground mt-1">Waiting for connection...</p>}
                     {isVerifying && (
                       <p className="text-sm text-muted-foreground mt-1 flex items-center justify-center gap-1">
