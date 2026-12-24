@@ -1,0 +1,14 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# CARBIUM_KEY lives in .env, which is never committed
+.env
+.env.*
+!.env.example
+
+.DS_Store
+.vercel
