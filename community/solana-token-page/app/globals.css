@@ -525,6 +525,8 @@ dd {
 /* Tables ------------------------------------------------------------------- */
 
 .scroll {
+  /* Holds the .sr-only texts in the rows. Without it they make the page longer than its content. */
+  position: relative;
   overflow: auto;
   overscroll-behavior: auto;
   scrollbar-color: var(--line) transparent;
