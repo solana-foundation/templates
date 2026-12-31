@@ -12,6 +12,7 @@
   "community/pay-high-throughput-proxy",
   "community/solana-blinks-axum",
   "community/solana-chatgpt-kit",
+  "community/solana-token-page",
   "community/supabase-auth",
   "community/supabase-solana-indexing",
   "community/tuwa-nextjs-starter",

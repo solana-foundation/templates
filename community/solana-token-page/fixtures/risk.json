@@ -1,0 +1,84 @@
+{
+  "mint": "SampLeTokenPageDemoMint111111111111111111111",
+  "risk_score": 20,
+  "band": "caution",
+  "score_version": "v2",
+  "factors": [
+    {
+      "key": "mint_authority",
+      "label": "Mint authority",
+      "status": "ok",
+      "points": 0,
+      "detail": "Mint authority revoked. Supply can't be inflated."
+    },
+    {
+      "key": "freeze_authority",
+      "label": "Freeze authority",
+      "status": "ok",
+      "points": 0,
+      "detail": "Freeze authority revoked. Accounts can't be frozen."
+    },
+    {
+      "key": "liquidity",
+      "label": "Liquidity",
+      "status": "ok",
+      "points": 0,
+      "detail": "Healthy liquidity ($8,455)."
+    },
+    {
+      "key": "liquidity_ratio",
+      "label": "Liquidity vs market cap",
+      "status": "ok",
+      "points": 0,
+      "detail": "Liquidity is a healthy share of market cap."
+    },
+    {
+      "key": "transfer_fee",
+      "label": "Transfer fee",
+      "status": "ok",
+      "points": 0,
+      "detail": "No transfer fee."
+    },
+    {
+      "key": "lp_burn",
+      "label": "LP burn/lock",
+      "status": "warn",
+      "points": 8,
+      "detail": "LP burn/lock checked and not found. Liquidity may be removable."
+    },
+    {
+      "key": "bundled_open",
+      "label": "Launch concentration",
+      "status": "danger",
+      "points": 12,
+      "detail": "Heavy bundled open (46.2 SOL across the first 20 buyers)."
+    },
+    {
+      "key": "deployer_reputation",
+      "label": "Deployer track record",
+      "status": "unknown",
+      "points": 0,
+      "detail": "Deployer history is too short to score."
+    },
+    {
+      "key": "kol_distribution",
+      "label": "Smart-money flow",
+      "status": "ok",
+      "points": 0,
+      "detail": "Tracked wallets are not net-distributing this token."
+    },
+    {
+      "key": "dev_supply_dispersal",
+      "label": "Dev moved supply to other wallets",
+      "status": "not_assessed",
+      "points": 0,
+      "detail": "No creator record applies to this token."
+    }
+  ],
+  "assessment": {
+    "status": "incomplete",
+    "unknown_inputs": ["deployer_reputation"],
+    "not_assessed": ["dev_supply_dispersal"]
+  },
+  "as_of": "2026-12-31T12:00:00Z"
+}

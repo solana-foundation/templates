@@ -318,6 +318,14 @@ Templates maintained by the Solana community
 
 `solana` `chatgpt` `openai` `mcp` `jupiter` `x402` `payments` `swap` `wallet` `defi` `staking` `nextjs` `typescript` `spl-token` `sns`
 
+### [solana-token-page](community/solana-token-page)
+
+`gh:solana-foundation/templates/community/solana-token-page`
+
+> Token page with candles, live trades, holders and risk checks; runs on sample data without a key
+
+`solana` `nextjs` `react` `typescript` `lightweight-charts` `candlestick-chart` `token` `market-data` `madeonsol`
+
 ### [supabase-auth](community/supabase-auth)
 
 `gh:solana-foundation/templates/community/supabase-auth`

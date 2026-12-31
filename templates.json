@@ -727,6 +727,26 @@
         "usecase": "Starter"
       },
       {
+        "description": "Token page with candles, live trades, holders and risk checks; runs on sample data without a key",
+        "id": "gh:solana-foundation/templates/community/solana-token-page",
+        "image": "community/solana-token-page/og-image.png",
+        "keywords": [
+          "solana",
+          "nextjs",
+          "react",
+          "typescript",
+          "lightweight-charts",
+          "candlestick-chart",
+          "token",
+          "market-data",
+          "madeonsol"
+        ],
+        "name": "solana-token-page",
+        "path": "community/solana-token-page",
+        "displayName": "Solana Token Page",
+        "usecase": "DeFi"
+      },
+      {
         "description": "Authenticate Solana wallets with Supabase",
         "id": "gh:solana-foundation/templates/community/supabase-auth",
         "image": "community/supabase-auth/og-image.png",

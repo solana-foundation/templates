@@ -1,0 +1,115 @@
+{
+  "mint": "SampLeTokenPageDemoMint111111111111111111111",
+  "as_of": "2026-12-31T11:59:20Z",
+  "holders": [
+    {
+      "rank": 1,
+      "owner": "X4kiaHPQqXDxqw7RFgNacitGtbo2pSytN6rGx1As9tZM",
+      "amount_raw": "31800000000000",
+      "amount": 31800000,
+      "pct_of_supply": 3.18,
+      "pct_of_circulating": 3.941,
+      "labels": [],
+      "kol_name": null
+    },
+    {
+      "rank": 2,
+      "owner": "4cqzVGrsh1i7L59DssPz28Ghg2NjncXoSwddTfRg1EfW",
+      "amount_raw": "24400000000000",
+      "amount": 24400000,
+      "pct_of_supply": 2.44,
+      "pct_of_circulating": 3.024,
+      "labels": ["kol"],
+      "kol_name": "Northlight"
+    },
+    {
+      "rank": 3,
+      "owner": "3mXxc3gJRmVYz9BpHE8JAu3A8ussATDCwiUWY7AGGCHt",
+      "amount_raw": "19700000000000",
+      "amount": 19700000,
+      "pct_of_supply": 1.97,
+      "pct_of_circulating": 2.441,
+      "labels": ["early_buyer"],
+      "kol_name": null
+    },
+    {
+      "rank": 4,
+      "owner": "amRJyHuyHoe2yt2xBY11emi8uLj27DyzgD5JMCVLZwdx",
+      "amount_raw": "15200000000000",
+      "amount": 15200000,
+      "pct_of_supply": 1.52,
+      "pct_of_circulating": 1.884,
+      "labels": [],
+      "kol_name": null
+    },
+    {
+      "rank": 5,
+      "owner": "61xRSrpMUZP8z8rifD2JGdsc7BR6GPVYmUpMBVdnyQt6",
+      "amount_raw": "13100000000000",
+      "amount": 13100000,
+      "pct_of_supply": 1.31,
+      "pct_of_circulating": 1.623,
+      "labels": [],
+      "kol_name": null
+    },
+    {
+      "rank": 6,
+      "owner": "ahayJho2GaY286YC76LyzbcbXwUtrD1srEYx8JRAbywR",
+      "amount_raw": "10800000000000",
+      "amount": 10800000,
+      "pct_of_supply": 1.08,
+      "pct_of_circulating": 1.338,
+      "labels": ["early_buyer", "bundle"],
+      "kol_name": null
+    },
+    {
+      "rank": 7,
+      "owner": "D9ZKdRHxuic3ydqW5vxGRgNGBvkp1PDTsM26f1wEGbTd",
+      "amount_raw": "9400000000000",
+      "amount": 9400000,
+      "pct_of_supply": 0.94,
+      "pct_of_circulating": 1.165,
+      "labels": ["kol"],
+      "kol_name": "Marzipan"
+    },
+    {
+      "rank": 8,
+      "owner": "UR2uKvqsTrBkc5VG5apaVkyHwquR3AyeRKNgXbDRZs8D",
+      "amount_raw": "8300000000000",
+      "amount": 8300000,
+      "pct_of_supply": 0.83,
+      "pct_of_circulating": 1.029,
+      "labels": [],
+      "kol_name": null
+    },
+    {
+      "rank": 9,
+      "owner": "UCtWjgjacCdBDE4KRqeZUaQJnjKJQNy7AvwGCPXYkPtK",
+      "amount_raw": "7700000000000",
+      "amount": 7700000,
+      "pct_of_supply": 0.77,
+      "pct_of_circulating": 0.954,
+      "labels": [],
+      "kol_name": null
+    },
+    {
+      "rank": 10,
+      "owner": "BYW9V723LbJogsZhoHzMcM2B1CGNy2gui1jwvVGztSZT",
+      "amount_raw": "7100000000000",
+      "amount": 7100000,
+      "pct_of_supply": 0.71,
+      "pct_of_circulating": 0.88,
+      "labels": [],
+      "kol_name": null
+    }
+  ],
+  "count": 10,
+  "disclosed": 10,
+  "concentration": {
+    "holder_count": 3916,
+    "holder_count_status": "measured",
+    "top10_share": 18.28,
+    "pool_pct": 19.3,
+    "burned_pct": 0
+  }
+}
