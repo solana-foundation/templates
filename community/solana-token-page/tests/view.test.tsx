@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { groupByCandle } from '@/components/price-chart'
 import { nextState } from '@/components/token-page'
 import { TokenView } from '@/components/token-view'
+import { StartView } from '@/components/start-screen'
 import * as n from '@/lib/server/normalize'
 import type { PanelError, PanelStates } from '@/lib/view-types'
 
@@ -131,4 +132,13 @@ it('puts trades of known traders in the candle that contains them', () => {
     '5m',
   )
   expect([...groups].map(([time, trades]) => [time, trades.length])).toEqual([[start, 1]])
+})
+
+it('credits the data provider on the start screen when it shows live data', () => {
+  const start = (sample: boolean) =>
+    renderToStaticMarkup(
+      <StartView sample={sample} rejected={null} active={{ status: 'loading' }} onRetry={() => {}} />,
+    )
+  expect(start(false)).toContain('<a href="https://madeonsol.com">Powered by MadeOnSol</a>')
+  expect(start(true)).not.toContain('Powered by')
 })

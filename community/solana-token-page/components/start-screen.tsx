@@ -70,6 +70,13 @@ export function StartView({ sample, rejected, active, onRetry }: ViewProps) {
           </Panel>
         )}
       </main>
+      {!sample && (
+        <footer>
+          <p>
+            <a href="https://madeonsol.com">Powered by MadeOnSol</a>
+          </p>
+        </footer>
+      )}
     </div>
   )
 }
