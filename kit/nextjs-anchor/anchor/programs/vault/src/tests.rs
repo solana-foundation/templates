@@ -1,14 +1,14 @@
 #[cfg(test)]
 mod tests {
-    use crate::ID as PROGRAM_ID;
+    use crate::{VaultError, ID as PROGRAM_ID};
     use anchor_lang::system_program;
     use litesvm::LiteSVM;
     use solana_sdk::{
-        instruction::{AccountMeta, Instruction},
+        instruction::{AccountMeta, Instruction, InstructionError},
         pubkey::Pubkey,
         signature::Keypair,
         signer::Signer,
-        transaction::Transaction,
+        transaction::{Transaction, TransactionError},
     };
 
     const LAMPORTS_PER_SOL: u64 = 1_000_000_000;
@@ -141,7 +141,8 @@ mod tests {
         );
         svm.send_transaction(tx).unwrap();
 
-        // Second deposit should fail
+        // Use a fresh blockhash so LiteSVM runs the vault instead of rejecting a duplicate.
+        svm.expire_blockhash();
         let deposit_ix2 = create_deposit_ix(&user.pubkey(), &vault_pda, LAMPORTS_PER_SOL);
         let blockhash = svm.latest_blockhash();
         let tx2 = Transaction::new_signed_with_payer(
@@ -151,8 +152,16 @@ mod tests {
             blockhash,
         );
 
-        let result = svm.send_transaction(tx2);
-        assert!(result.is_err(), "Second deposit should fail");
+        let failure = svm
+            .send_transaction(tx2)
+            .expect_err("Second deposit should fail");
+        assert_eq!(
+            failure.err,
+            TransactionError::InstructionError(
+                0,
+                InstructionError::Custom(VaultError::VaultAlreadyExists.into()),
+            )
+        );
     }
 
     #[test]
